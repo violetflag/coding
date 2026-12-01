@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { Reader, POSE_DEFAULTS } from './reader/reader.js';
 import { ReaderUI } from './reader/ui.js';
-import { PW } from './reader/book3d.js';
+import { PW, Book3D } from './reader/book3d.js';
 import { BookHands } from './reader/hands.js';
 
 const PICK = 'nanro.picked';
@@ -13,7 +13,7 @@ export function setupReading({ scene, camera, player, canvas, toast, sfx, onUiMo
   let lastChange = '';
   const api = { reader: null, ui: null, single: 'R', opening: false };
   const reader = (api.reader = new Reader({
-    toast, onTts: (on) => onTts?.(on), onPageTurn: () => sfx?.('page'),
+    toast, onTts: (on) => onTts?.(on), onPageTurn: () => sfx?.('page'), view: new Book3D(),
     onChange: (what) => { lastChange = what; api.ui?.update(); if (what === 'library') api.onLibrary?.(reader.library); },
   }));
   const book = reader.book3d; scene.add(book.group);
