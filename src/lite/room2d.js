@@ -144,7 +144,8 @@ export class Room2D {
     const r = (this.fr = Math.min(1, s * devicePixelRatio)); this.fireCv.width = Math.round(this.fb.w * r); this.fireCv.height = Math.round(this.fb.h * r);
   }
   // 읽는 동안: 방을 흐린 사진으로 바꾼다. 그동안 화실 속 불은 보이지 않으므로 그리지 않고 동영상도 멈춘다
-  setSoft(on) { this.soft = on; this.softImg.style.opacity = on ? 1 : 0; this.stage.style.visibility = ''; clearTimeout(this._hide); if (on) this._hide = setTimeout(() => { if (this.soft) this.stage.style.visibility = 'hidden'; }, 600); }
+  setSoft(on) { this.soft = on; this.softImg.style.opacity = on ? 1 : 0; if (!on) this.softGlow.style.opacity = 0;   // 흐린 방용 불빛이 또렷한 방 위에 남지 않게
+    this.stage.style.visibility = ''; clearTimeout(this._hide); if (on) this._hide = setTimeout(() => { if (this.soft) this.stage.style.visibility = 'hidden'; }, 600); }
 
   // 매 프레임(초당 30번쯤). o: { power(0~1, 장작에서 나온 불 세기), logs(타는 장작 수), flicker(켜짐), useBaked, dim(잠들기 0~1) }
   update(dt, o) {
