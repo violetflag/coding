@@ -71,7 +71,7 @@ export async function main2d() {
   reading.setPicked = setPicked;
   let ui = null, notes = null, settings = null, hearth = null, moveIn = null;
   const host = {
-    reader, toast, picked: () => picked,
+    reader, toast, picked: () => picked, lite: true,
     quoteCard: (text) => { if (text) makeQuoteCard(room.photo, text, reader.cur?.meta, toast, (cv) => { reading.lastQuote = cv; }); },
     onPanel: (open) => uiChange(open), onView: () => applyView(),
     closeBook: () => { if (player.state === 'reading') closeBook(); },
@@ -104,7 +104,7 @@ export async function main2d() {
     if (prefs.liteSoft) room.setSoft(true);
     const ok = had || (await openPicked());
     if (player.state !== 'reading') return;
-    if (!ok) { closeBook(true); return; }
+    if (!ok) { closeBook(true); if (!reader.library.length) ui.open('lib'); return; }   // 서재가 비었으면 책을 추가할 수 있게 서재 창을 열어 둔다
     requestAnimationFrame(() => book.setShown(true)); reader.spreadAt = performance.now(); sfx('open');
     saveSession(); showHint('reading');
   }
@@ -297,6 +297,8 @@ export async function main2d() {
     fpsN++; fpsT += dt; if (fpsT >= 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
     if (document.hidden) return;
     hearth.update(dt);
+    // 환경음(시계 초침 등): 방 사진은 맑은 겨울밤이라 날씨는 고정, 시계는 읽기 의자에서 2.5m쯤
+    ambient?.update({ dt, outside: 0, weather: 'clear', wind: 1, rain: 0, thunderN: 0, day: 0, season: 'winter', clockDist: 2.5, kettle: 0 });
     reader.tick(dt, player.state === 'reading' && book.group.visible);
     roomAcc += dt; const step = 1 / (prefs.liteFps || 30);
     if (roomAcc < step - 0.004) return;
