@@ -1,15 +1,19 @@
 // 설정창의 구역들: 그래픽(해상도·프레임 제한·그림자·실사 효과), 방(시간·날씨·계절·위치), 소리(유튜브 음악, 시계 소리), 난롯가(장작 타이머, 잠들기), 조작·접근성.
-import { WEATHERS, SEASONS, SEOUL, KIND_NAMES } from '../scene/environment.js';
-import { CONST_MODES } from '../scene/sky.js';
+import { WEATHERS, SEASONS, SEOUL, KIND_NAMES, CONST_MODES } from '../scene/envNames.js';
 import { aiSection } from '../ai/settings.js';
+import { MODES, renderMode, switchMode } from '../mode.js';
 
 const KEY = 'nanro.prefs';
-export const PREF_DEFAULTS = { sens: 1, invertY: false, fov: 62, sway: true, flicker: true, startSeated: false, clockTick: true, readSave: true, fireReplay: true, fireBaked: true, post: true, shadows: true, resW: '1920', autoRes: true, fpsCap: 0, logMinutes: 25, sleepMinutes: 30 };
+export const PREF_DEFAULTS = { sens: 1, invertY: false, fov: 62, sway: true, flicker: true, startSeated: false, clockTick: true, readSave: true, fireReplay: true, fireBaked: true, post: true, shadows: true, resW: '1920', autoRes: true, fpsCap: 0, logMinutes: 25, sleepMinutes: 30, liteSoft: true, liteFps: 30 };
 export function loadPrefs() { const p = { ...PREF_DEFAULTS }; try { Object.assign(p, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 기본값 */ } return p; }
 export const savePrefs = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* 무시 */ } };
 
 const E = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) { if (k === 'style') e.style.cssText = props[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]); else e[k] = props[k]; } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
 const H = (t) => E('h3', { textContent: t }), note = (t) => E('div', { className: 'note', textContent: t });
+// 2D 모드(lite/app2d.js)도 같은 모양의 줄을 만들 수 있게 내준다
+export const rows = { E, H, note, slider, select, check };
+// 방을 그리는 방식(3D / 2D 저사양): 고르면 저장하고 화면을 다시 불러온다
+export const modeRow = () => select('방을 그리는 방식', () => renderMode(), (v) => { if (v !== renderMode()) switchMode(v); }, MODES, '2D 저사양은 3D 방 대신 찍어 둔 방 사진 위에 불과 불빛, 책만 움직여 그래픽카드와 전기를 훨씬 덜 씁니다. 2D에서는 걷기, 둘러보기, 문밖 마당, 가구 옮기기가 없습니다. 고르면 화면을 다시 불러옵니다.');
 function slider(label, get, set, min, max, step, fmt = (v) => v, hint) {
   const t = E('span', { className: 'rng', style: 'text-align:left' }), r = E('input', { type: 'range', min, max, step });
   const show = () => { r.value = get(); t.textContent = fmt(+get()); }; r.addEventListener('input', () => { set(+r.value); show(); }); show();
@@ -46,7 +50,7 @@ export function buildSections(d) {
       const res = { '1280': '가로 1280 (가벼움)', '1600': '가로 1600', '1920': '가로 1920 (기본, 1080p)', '2560': '가로 2560 (1440p)', native: '화면 그대로' };
       const info = note('');
       const resRow = select('방을 그리는 해상도', () => prefs.resW, (v) => { prefs.resW = v; sp(); }, res, '높을수록 또렷하지만 GPU를 많이 씁니다. 화면보다 작게 그린 것은 화면 크기로 늘려 보여 줍니다. 4K 화면을 그대로 그리면 1080p의 약 4배를 씁니다. 책을 읽는 동안은 글자가 또렷하도록 최소 가로 2240으로 그립니다.');
-      el.append(H('화면'), info, resRow,
+      el.append(H('방을 그리는 방식'), modeRow(), H('화면'), info, resRow,
         check('느려지면 해상도 자동으로 낮추기', () => prefs.autoRes, (v) => { prefs.autoRes = v; sp(); }, '초당 프레임이 40 아래로 떨어지면 해상도를 조금씩 낮추고, 여유가 생기면 고른 해상도까지 되돌립니다.'),
         select('프레임 제한', () => String(prefs.fpsCap), (v) => { prefs.fpsCap = +v; sp(); }, { 0: '모니터 주사율 그대로', 30: '초당 30', 60: '초당 60', 120: '초당 120', 144: '초당 144' }, '모니터 주사율보다 높게는 그리지 않습니다. 30으로 묶으면 GPU를 절반쯤 덜 쓰지만 움직임이 덜 부드럽습니다.'),
         H('효과'),

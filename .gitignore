@@ -7,3 +7,5 @@ shots/
 books/
 *.epub
 *.pdf
+# 2D 방 사진의 원본(찍은 그대로의 PNG). 화면에서는 뚫어 만든 webp 와 흐린 jpg 만 쓴다
+public/lite/*.png

@@ -18,10 +18,10 @@ import { FOOT, DECK, STEP, ROOF } from './outdoor.js';
 import { Fn, uniform, texture, uv, mix, smoothstep, positionWorld, positionView, cameraPosition, length, exp, max, float, vec3, fog, select } from 'three/tsl';
 
 const KEY = 'nanro.env', DEG = Math.PI / 180;
-export const SEOUL = { lat: 37.5665, lon: 126.978 };
+import { SEOUL, SEASONS } from './envNames.js';
+export { SEOUL, SEASONS };
 export const WEATHERS = WEATHER_MODES;          // 설정창의 날씨 고르기 (?weather=auto 는 예전처럼 계절에 맞춘 날씨)
 export { KIND_NAMES };
-export const SEASONS = { auto: '자동 (오늘 날짜)', winter: '겨울', spring: '봄', summer: '여름', autumn: '가을' };
 const lerpTab = (tab, x) => { if (x <= tab[0][0]) return tab[0][1]; for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [a, va] = tab[i - 1], [b, vb] = tab[i]; return va + (vb - va) * (x - a) / (b - a); } return tab[tab.length - 1][1]; };
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const C = (hex) => new THREE.Color(hex);

@@ -14,7 +14,8 @@ const lerpTab = (tab, x) => { if (x <= tab[0][0]) return tab[0][1]; for (let i =
 // 해 고도(도)에 따른 맨눈 한계 등급: 박명 동안 밝은 별부터 하나씩 나온다
 const LIM_SUN = [[-18, 6.0], [-15, 5.4], [-12, 4.4], [-9, 3.0], [-6, 1.6], [-4, 0.5], [-2, -1.2], [0, -3.2], [4, -6]];
 const PLANET_COL = { venus: [1, 0.97, 0.9], mars: [1, 0.66, 0.46], jupiter: [1, 0.95, 0.86], saturn: [1, 0.9, 0.72] };
-export const CONST_MODES = { off: '끄기', lines: '선만', names: '선과 이름' };
+import { CONST_MODES } from './envNames.js';
+export { CONST_MODES };
 
 // 공통: J2000 방향 → 장면 방향 → 보기 방향(회전만) → 먼 평면에 붙인 클립 좌표
 const uRot = uniform(new THREE.Matrix4());

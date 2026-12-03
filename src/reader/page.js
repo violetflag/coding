@@ -1,6 +1,6 @@
 // 한 쪽을 캔버스에 그린다: 종이(색·결·얼룩), 글, 밑줄(연필·색연필 질감), 여백 메모, 쪽 번호, 접은 모서리.
 import { PAGE, rectsFor, fontOf } from './typeset.js';
-import { rng } from '../scene/textures.js';
+import { rng } from '../util/rng.js';
 
 export const PAPERS = { white: { name: '흰색', c: '#f4f1ea', ink: '#17130f' }, cream: { name: '미색', c: '#ece2cb', ink: '#1c1612' }, old: { name: '오래된 누런 종이', c: '#d9c493', ink: '#2a1e12' } };
 export const PENS = {

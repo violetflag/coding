@@ -167,17 +167,19 @@ export class ReaderUI {
       el('h3', { textContent: '종이' }), select('종이색', S, 'paper', Object.fromEntries(Object.entries(PAPERS).map(([k, p]) => [k, p.name])), redraw), slider('종이 질감', S, 'grain', [0, 1, 0.05], redraw, (v) => Math.round(v * 100) + '%'),
       check('고대비 종이 (불빛 영향 줄임)', S, 'contrast', redraw),
       slider('종이 밝기', S, 'bright', [0, 1.6, 0.05], () => this.r.saveSettings(), (v) => Math.round(v * 100) + '%'),
+      ...(this.host.lite ? [] : [
       slider('밝기 고르게', S, 'bEven', [0, 1, 0.05], () => this.r.saveSettings(), (v) => Math.round(v * 100) + '%'),
-      el('p', { className: 'sub', textContent: '0%면 종이는 난롯불, 스탠드, 촛불, 창빛이 실제로 닿는 대로 빛과 그림자를 받습니다. 올릴수록 방에서 되비친 고른 빛이 그 자리를 채우고, 100%면 종이 전체가 완전히 고릅니다. 어느 쪽이든 불이 잦아들거나 등불을 끄면 종이도 함께 어두워집니다.' }),
+      el('p', { className: 'sub', textContent: '0%면 종이는 난롯불, 스탠드, 촛불, 창빛이 실제로 닿는 대로 빛과 그림자를 받습니다. 올릴수록 방에서 되비친 고른 빛이 그 자리를 채우고, 100%면 종이 전체가 완전히 고릅니다. 어느 쪽이든 불이 잦아들거나 등불을 끄면 종이도 함께 어두워집니다.' })]),
       el('h3', { textContent: '보기' }), check('한 쪽 크게 보기', S, 'single', () => { this.r.saveSettings(); this.host.onView?.(); }), slider('확대', S, 'zoom', [0.7, 1.8, 0.05], () => { this.r.saveSettings(); this.host.onView?.(); }, (v) => Math.round(v * 100) + '%'), slider('장 넘김 시간', S, 'flip', [0.15, 1.2, 0.05], () => this.r.saveSettings(), (v) => v.toFixed(2) + '초'),
-      el('h3', { textContent: '읽기 자세' }),
-      ...(() => { const pv = () => { this.r.saveSettings(); this.host.onView?.(); }, deg = (v) => Math.round(v) + '°', cm = (v) => Math.round(v * 100) + 'cm';
+      // 2D 모드는 사진 위에 책을 펴므로 읽기 자세(3D 시선·책 위치) 값을 쓰지 않는다. 건드리면 3D 값만 바뀌므로 감춘다
+      ...(this.host.lite ? [] : [el('h3', { textContent: '읽기 자세' })]),
+      ...(this.host.lite ? [] : (() => { const pv = () => { this.r.saveSettings(); this.host.onView?.(); }, deg = (v) => Math.round(v) + '°', cm = (v) => Math.round(v * 100) + 'cm';
         return [slider('시선 위아래', S, 'vPitch', [-75, 30, 1], pv, deg), slider('시선 좌우', S, 'vYaw', [-70, 70, 1], pv, deg), slider('시야각', S, 'vFov', [24, 75, 1], pv, deg),
           slider('책 높이', S, 'bH', [-0.15, 0.45, 0.01], pv, cm), slider('책 거리', S, 'bDist', [0.25, 0.7, 0.01], pv, cm), slider('책 좌우', S, 'bSide', [-0.3, 0.3, 0.01], pv, cm), slider('책 기울기', S, 'bTilt', [0, 90, 1], pv, deg), slider('책 펼침(접힌 각도)', S, 'bOpen', [0, 35, 1], pv, deg),
           check('책이 시선을 따라감', S, 'bFollow', pv), slider('책 방향(좌우로 돌리기)', S, 'bYaw', [-60, 60, 1], pv, deg),
           check('책을 잡은 손 보이기', S, 'hands', pv),
           el('div', { className: 'btns' }, el('button', { textContent: '자세 처음대로', onclick: () => { Object.assign(S, POSE_DEFAULTS); pv(); this.renderPanel(); } })),
-          el('p', { className: 'sub', textContent: '읽는 중에 마우스 오른쪽 단추로 끌면 시선이 움직이고, "책이 시선을 따라감"이 켜져 있으면 책도 함께 옵니다. 책만 그대로 두고 불이나 창밖을 보려면 그 칸을 끄세요. Shift+휠은 책 기울기, Alt+휠은 책 높이, Ctrl+휠은 확대입니다.' })]; })(),
+          el('p', { className: 'sub', textContent: '읽는 중에 마우스 오른쪽 단추로 끌면 시선이 움직이고, "책이 시선을 따라감"이 켜져 있으면 책도 함께 옵니다. 책만 그대로 두고 불이나 창밖을 보려면 그 칸을 끄세요. Shift+휠은 책 기울기, Alt+휠은 책 높이, Ctrl+휠은 확대입니다.' })]; })()),
       el('h3', { textContent: '낭독' }), slider('속도', S, 'ttsRate', [0.6, 1.8, 0.05], () => this.r.saveSettings(), (v) => v.toFixed(2) + '배'),
       select('목소리', S, 'ttsVoice', { '': '자동 (책의 언어)', ...Object.fromEntries(this.r.voices().map((v) => [v.name, `${v.name} (${v.lang})`])) }, () => this.r.saveSettings()),
       el('p', { className: 'sub', textContent: '목소리는 운영체제에 설치된 것을 씁니다. 한국어 음성 품질은 컴퓨터마다 다릅니다.' }));

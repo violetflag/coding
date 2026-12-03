@@ -3,7 +3,8 @@
 import * as THREE from 'three/webgpu';
 
 // ---- 난수와 반복되는 잡음
-export const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+import { rng } from '../util/rng.js';
+export { rng };
 const hash2 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sm = (t) => t * t * (3 - 2 * t);
 // 주기 px, py로 반복되는 값 잡음 (x, y는 격자 단위)
