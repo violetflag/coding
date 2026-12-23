@@ -5,9 +5,10 @@
 ## 어떻게 가벼운가
 
 - `src/main.js` 는 고른 쪽 하나만 불러옵니다. 2D 로 켜면 three.js, WebGPU, 불 시뮬레이션 코드(`app3d.js`, `fireLayer.js`)를 아예 읽지 않습니다.
-- 방은 3D 방을 읽기 의자에 앉은 눈 자리에서 찍어 둔 사진입니다(`public/lite/room-reading.webp`). 화구 구멍은 투명하게 뚫려 있고, 그 아래에 불을 둡니다. 앞에 놓인 장작 더미와 화로 턱은 사진 그대로 불을 가립니다.
-- 불은 미리 만든 초고화질 불 동영상(3D 모드에서 만든 것, 눈 자리가 3cm 안으로 같을 때)을 그대로 틀고, 없으면 2D 캔버스에 그린 불꽃을 씁니다. 동영상의 네 귀퉁이는 사진을 찍을 때 저장한 카메라 행렬로 사진 위에 놓습니다.
-- 불빛 일렁임은 사진 위에 겹친 층의 투명도만 바꿉니다(초당 15/30/60번 중 고름, 기본 30).
+- 방은 읽기 의자에 앉은 눈 자리에서 본 사진입니다. 앱의 방을 Blender 로 옮겨 빛을 실제처럼 계산했고(`tools/photoroom`), 불빛 세기만 다른 석 장(`public/lite/room-reading-0.webp`, `-1`, `-2`)을 겹쳐 둡니다. 불이 세지고 약해지는 것과 일렁임은 겹친 사진의 투명도만 바꾸는 일입니다(초당 15/30/60번 중 고름, 기본 30).
+- 불꽃은 공기 흐름과 연소를 미리 계산해 의자 자리에서 찍은 10초짜리 동영상(`room-reading-fire.webm`)입니다. 검은 바탕이라 밝은 쪽만 사진에 더해지고, 앞에 놓인 장작 더미와 화구 기둥에 가려지는 곳은 동영상에서 이미 잘려 있습니다. 끝과 처음이 이어지게 만들어 하나를 그대로 되풀이해 틉니다. 프레임마다 적어 둔 광량이 방의 일렁임을 정합니다.
+- 장작이 줄면 불꽃이 낮아지고 방도 함께 어두워집니다. 다 타면 불꽃이 사라지고 숯불만 남습니다.
+- 동영상을 읽거나 풀지 못하는 환경에서는 2D 로 그린 불꽃을 사진 위에 대신 얹습니다.
 - 책을 펼치면 방을 미리 흐리게 만든 작은 사진(`room-reading-soft.jpg`)으로 바꾸고 화실 속 불은 그리지 않습니다(설정에서 끌 수 있음).
 - 책은 리더가 그린 쪽 캔버스를 그대로 화면에 올립니다. 넘김은 종이 한 장을 CSS 로 접습니다.
 
@@ -27,24 +28,20 @@
 | `src/lite/book2d.js` | 평평한 2D 책(3D 책과 같은 꼴로 리더에 끼운다) |
 | `src/lite/hearth2d.js` | 장작과 잠들기(3D 와 같은 저장 값) |
 | `src/fire/bakedFiles.js` | 미리 만든 불 파일 읽기(three 없이) |
-| `tools/lite-photo.mjs` | 방 사진 다시 찍기 |
+| `tools/photoroom/` | 방 사진과 불꽃 동영상 만들기(Blender) |
+| `tools/lite-photo.mjs` | 3D 방을 그대로 찍기(간단한 대신 덜 사실적) |
 | `tools/lite-check.mjs` | 2D 흐름 시험과 스크린샷 |
 
-## 사진 다시 찍기
+## 사진 다시 만들기
 
-방의 모양(가구, 벽, 텍스처)이 바뀌면 사진을 다시 찍어야 2D 에도 반영됩니다.
+방의 모양(가구, 벽, 텍스처)이 바뀌면 다시 만들어야 2D 에도 반영됩니다. 순서는 [tools/photoroom/README.md](../../tools/photoroom/README.md) 에 있습니다(4코어에서 두 시간 남짓, 그래픽카드 없이).
 
-```
-npm run dev -- --port 5330          # 다른 터미널
-node tools/lite-photo.mjs           # 서버(GPU 없음)에서는 1분쯤. PC 에서 찍으면 더 곱다
-```
-
-`public/lite/room-reading.png`(원본, 저장소에 넣지 않음), `room-reading.webp`, `room-reading-soft.jpg`, `room-reading.json` 이 생깁니다.
+급할 때는 `node tools/lite-photo.mjs` 로 3D 방을 그대로 찍어 쓸 수도 있습니다(1분쯤). 이때는 `room-reading.json` 에 `layers` 와 `flame` 이 없으므로, 화구를 뚫은 사진 한 장 아래에 미리 만든 불(없으면 2D 로 그린 불꽃)을 두는 예전 방식으로 켜집니다.
 
 ## 시험
 
 ```
 node tools/sample-epub.mjs          # 견본 책
-node tools/lite-check.mjs           # 2D 흐름 14가지와 스크린샷(shots/lite-*.png)
+node tools/lite-check.mjs           # 2D 흐름 21가지와 스크린샷(shots/lite-*.png)
 node tools/flow.mjs                 # 3D 흐름(바뀌지 않았는지)
 ```

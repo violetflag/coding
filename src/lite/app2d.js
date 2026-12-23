@@ -37,7 +37,7 @@ export async function main2d() {
   const base = `/lite/room-${CHAIR}`;
   const P = await fetch(base + '.json').then((r) => { if (!r.ok) throw new Error('2D 방 사진을 찾지 못했습니다'); return r.json(); });
   const room = new Room2D(P, base);
-  const bakedReady = prefs.fireBaked && !Q.has('nobaked') ? room.loadBaked() : Promise.resolve(false);
+  const bakedReady = room.film || (prefs.fireBaked && !Q.has('nobaked')) ? room.loadBaked() : Promise.resolve(false);
 
   // ---- 소리 (첫 클릭에서 켠다)
   const mixer = new Mixer(), music = new Music(mixer);
@@ -188,13 +188,13 @@ export async function main2d() {
   const sp = () => { savePrefs(prefs); applyPrefs(); };
   const applyPrefs = () => { if (ambient) ambient.clock = prefs.clockTick; if (player.state === 'reading') room.setSoft(prefs.liteSoft); };
   const bakedNote = note('');
-  bakedReady.then((ok) => { bakedNote.textContent = ok ? '미리 만든 불 동영상을 쓰고 있습니다.' : prefs.fireBaked ? '이 자리에서 쓸 수 있는 미리 만든 불이 없어 2D로 그린 불꽃을 씁니다. 3D 모드의 설정 > 조작·접근성 > 초고화질 불에서 만들 수 있습니다.' : '2D로 그린 불꽃을 씁니다.'; });
+  bakedReady.then((ok) => { bakedNote.textContent = P.flame ? (ok ? '불꽃은 실제 연소처럼 미리 계산해 둔 동영상입니다.' : '불꽃 동영상을 틀 수 없어 2D로 그린 불꽃을 씁니다.') : ok ? '미리 만든 불 동영상을 쓰고 있습니다.' : prefs.fireBaked ? '이 자리에서 쓸 수 있는 미리 만든 불이 없어 2D로 그린 불꽃을 씁니다. 3D 모드의 설정 > 조작·접근성 > 초고화질 불에서 만들 수 있습니다.' : '2D로 그린 불꽃을 씁니다.'; });
   const gfx2d = { key: 'gfx', label: '그래픽', build(el) {
     el.append(H('방을 그리는 방식'), modeRow(),
       H('2D 화면'),
-      select('움직임을 그리는 횟수', () => String(prefs.liteFps), (v) => { prefs.liteFps = +v; sp(); }, { 15: '초당 15번 (가장 가벼움)', 30: '초당 30번 (기본)', 60: '초당 60번' }, '불빛 일렁임과 2D 불꽃을 다시 그리는 횟수입니다. 책장 넘김은 이 값과 상관없이 부드럽게 움직입니다.'),
+      select('움직임을 그리는 횟수', () => String(prefs.liteFps), (v) => { prefs.liteFps = +v; sp(); }, { 15: '초당 15번 (가장 가벼움)', 30: '초당 30번 (기본)', 60: '초당 60번' }, P.flame ? '불빛 일렁임을 바꾸는 횟수입니다. 불꽃 동영상과 책장 넘김은 이 값과 상관없이 부드럽게 움직입니다.' : '불빛 일렁임과 2D 불꽃을 다시 그리는 횟수입니다. 책장 넘김은 이 값과 상관없이 부드럽게 움직입니다.'),
       check('읽는 동안 방을 흐리게', () => prefs.liteSoft, (v) => { prefs.liteSoft = v; sp(); }, '책을 펼치면 방을 미리 흐리게 만든 사진으로 바꾸고 화실 속 불은 그리지 않습니다. 가장 가볍습니다. 끄면 또렷한 방과 움직이는 불 앞에서 읽습니다.'),
-      check('미리 만든 불 동영상 사용', () => prefs.fireBaked, (v) => { prefs.fireBaked = v; sp(); }, '바꾸면 다음에 켤 때 적용됩니다.'), bakedNote,
+      ...(P.flame ? [] : [check('미리 만든 불 동영상 사용', () => prefs.fireBaked, (v) => { prefs.fireBaked = v; sp(); }, '바꾸면 다음에 켤 때 적용됩니다.')]), bakedNote,
       check('불빛 흔들림', () => prefs.flicker, (v) => { prefs.flicker = v; sp(); }, '끄면 방과 책 위의 불빛이 일정하게 유지됩니다.'),
       H('2D 에서 빠진 것'), note('걷기와 둘러보기, 문밖 마당, 가구 옮기기, 시간과 날씨에 따라 바뀌는 창밖(사진은 맑은 겨울밤입니다), 스탠드와 촛불 켜고 끄기는 3D 모드에만 있습니다.'));
   } };
@@ -312,7 +312,7 @@ export async function main2d() {
     }
     if (fireSound) fireSound.update(hearth.power * (1 - 0.85 * hearth.dim), f / 0.86, [0.6, 1.1, 2.8]);
     drawMs = drawMs * 0.9 + (performance.now() - a) * 0.1;
-    if (showStats) stats.textContent = `2D · 초당 ${fps.toFixed(0)}프레임 · 방을 다시 그리는 횟수 초당 ${prefs.liteFps} · 그리기 ${drawMs.toFixed(2)}ms\n불: ${room.baked.on ? '미리 만든 동영상' : room.soft ? '쉼(흐린 방)' : '2D 불꽃'} · 장작 ${hearth.logs()}개 · 세기 ${(power * 100).toFixed(0)}%`;
+    if (showStats) stats.textContent = `2D · 초당 ${fps.toFixed(0)}프레임 · 방을 다시 그리는 횟수 초당 ${prefs.liteFps} · 그리기 ${drawMs.toFixed(2)}ms\n불: ${room.film?.on || room.baked.on ? '미리 만든 동영상' : room.soft ? '쉼(흐린 방)' : room.film && !room.film.failed ? '숯불' : '2D 불꽃'} · 장작 ${hearth.logs()}개 · 세기 ${(power * 100).toFixed(0)}%`;
   };
   requestAnimationFrame(frame);
   syncOverlay();
@@ -333,7 +333,8 @@ function helpText() {
     <h3>언제나</h3><kbd>L</kbd> 서재 · <kbd>M</kbd> 메모장 · <kbd>O</kbd> 설정 · <kbd>[</kbd><kbd>]</kbd> 볼륨 · <kbd>F3</kbd> 성능 표시 · <kbd>F11</kbd> 전체 화면 · <kbd>H</kbd> 이 조작법
     <div class="close">아무 곳이나 누르거나 H, Esc로 닫습니다</div>`;
   const st = document.createElement('style');
-  st.textContent = `#liteBar { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 4; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .4s; max-width: calc(100vw - 32px); }
+  st.textContent = `#hint, #toast { background: rgba(18, 11, 7, .62); border-radius: 16px; padding: 4px 16px; }
+    #liteBar { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 4; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .4s; max-width: calc(100vw - 32px); }
     #liteBar.on { opacity: 1; pointer-events: auto; }
     #liteBar button { background: rgba(20, 13, 8, .78); color: #e9dcc6; border: 1px solid rgba(120, 92, 60, .8); border-radius: 18px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
     #liteBar button.primary { background: rgba(168, 98, 31, .9); border-color: #d98a3a; color: #fff; }

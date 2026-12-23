@@ -94,7 +94,29 @@ const seatedBusy = await busy();
 await page.evaluate(() => window.NANRO.openBook()); await page.waitForFunction(() => window.NANRO.reader.cur && !window.NANRO.reading.opening); await wait(600);
 const readBusy = await busy();
 console.log('5초 동안: 앉아서', seatedBusy, '· 읽으면서', readBusy);
-// 미리 만든 불 동영상: 견본 동영상(주황 덩어리가 일렁이는 2초짜리)을 사진과 같은 눈 자리용으로 저장해 두고 다시 켜서, 화구 속에 제자리로 붙는지 본다
+// 빛 층 사진과 불꽃 동영상: 다시 켜서 불꽃이 실제로 돌아가는지, 되풀이되는 자리에서 멈추거나 방 밝기가 튀지 않는지, 장작이 줄면 함께 낮아지는지 본다
+const sit = async () => { await page.goto(url + '?mode=2d&fresh&mute'); await page.waitForFunction(() => window.NANRO?.mode === '2d'); const ok = await page.evaluate(() => window.NANRO.bakedReady); await page.waitForFunction(() => !document.getElementById('startActs').hidden); await page.click('#goWalk'); await wait(1500); return ok; };
+check('불꽃 동영상을 읽음', await sit());
+check('불꽃이 화구 속에 나옴', await page.evaluate(() => { const f = window.NANRO.room.film; return f?.on && f.v.videoWidth > 0 && f.v.readyState >= 2 && !f.v.paused; }));
+await shot('13-flame');
+await page.evaluate(() => { window.NANRO.hearth.fuel = [0.9, 0.9, 0.9]; const v = window.NANRO.room.film.v; v.currentTime = v.duration - 1.2; }); await page.waitForFunction(() => { const v = window.NANRO.room.film.v; return !v.seeking && v.readyState >= 3; });
+const seam = await page.evaluate(async () => { const R = window.NANRO.room, v = R.film.v; let blank = 0, wraps = 0, still = 0, hold = 0, jump = 0, last = v.currentTime, lf = null, t0 = performance.now(), tl = t0;
+  while (performance.now() - t0 < 3000) { await new Promise(requestAnimationFrame); const now = performance.now(); if (v.readyState < 2) blank++; if (v.currentTime < last - 1) wraps++; if (v.currentTime === last) still = Math.max(still, now - tl); else { last = v.currentTime; tl = now; } if (lf !== R.f) { if (lf !== null) jump = Math.max(jump, Math.abs(R.f - lf) / 0.86); lf = R.f; } }
+  return { blank, wraps, still: Math.round(still), jump }; });
+check('불꽃이 끊기지 않고 되풀이됨', seam.wraps === 1 && seam.blank === 0 && seam.still < 250, `되감김 ${seam.wraps}번, 빈 장면 ${seam.blank}, 가장 오래 멈춘 시간 ${seam.still}ms`);
+check('되풀이되는 자리에서 방 밝기가 튀지 않음', seam.jump < 0.16, `한 번에 가장 크게 바뀐 폭 ${seam.jump.toFixed(3)}`);
+const bright = async (fuel) => { await page.evaluate((f) => { window.NANRO.hearth.fuel = f; }, fuel); await wait(900); return page.evaluate(() => { const R = window.NANRO.room; let e = R.layers[0].level; for (const l of R.layers.slice(1)) e += (l.level - e) * l.o; return { e, y: +(/, ([\d.]+)\)/.exec(R.film.box.style.transform)?.[1] ?? 1), on: R.film.on }; }); };
+const hi = await bright([0.95, 0.95, 0.95]), lo = await bright([0.25, 0, 0]); await shot('14-onelog'); const no = await bright([0, 0, 0]); await shot('15-embers');
+check('장작이 줄면 방이 어두워지고 불꽃이 낮아짐', hi.e > lo.e + 0.15 && hi.y > lo.y + 0.1, `방 ${hi.e.toFixed(2)} → ${lo.e.toFixed(2)}, 불꽃 높이 ${hi.y} → ${lo.y}`);
+check('장작이 다 타면 숯불만 남음', !no.on && no.e < lo.e);
+await page.evaluate(() => { window.NANRO.hearth.fuel = [0.9, 0.8, 0.7]; });
+// 불꽃 동영상을 못 읽을 때: 2D 로 그린 불꽃이 대신 나와야 한다
+const film = '**/lite/room-reading-fire.webm'; await page.route(film, (r) => r.abort()); const seen = errors.length;
+check('불꽃 동영상이 없으면 2D 불꽃을 그림', !(await sit()) && await page.evaluate(() => { const R = window.NANRO.room, c = R.fireCv; if (!R.film.failed || !c.isConnected || c.style.visibility === 'hidden') return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 40) if (d[i] > 180 && d[i + 3] > 120) n++; return n > 50; }));
+await shot('16-nofilm'); errors.splice(seen); await page.unroute(film);
+// 3D 방을 그대로 찍은 예전 방식의 사진(빛 층과 불꽃 동영상 없음, tools/lite-photo.mjs): 저장해 둔 불 동영상이 화구 속에 제자리로 붙는지 본다
+await page.route('**/lite/room-reading.json', async (r) => { const j = await (await r.fetch()).json(); delete j.layers; delete j.flame; await r.fulfill({ json: j }); });
+await page.route('**/lite/room-reading.webp', async (r) => r.fulfill({ response: await r.fetch({ url: url + 'lite/room-reading-1.webp' }) }));
 await page.evaluate(async () => {
   const P = window.NANRO.room.P, { FIREPLACE: FP } = await import('/src/scene/layout.js');
   const c = Object.assign(document.createElement('canvas'), { width: 320, height: 240 }), g = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' }), parts = [];
@@ -108,12 +130,8 @@ await page.evaluate(async () => {
   const clips = {}; for (let n = 0; n <= 3; n++) { await put(`reading-loop${n}.mp4`, blob); clips['loop' + n] = { dur: 2, power: 0.2 + 0.16 * n, light: { reading: Array.from({ length: 60 }, (_, i) => 1 + 0.2 * Math.sin(i / 3)) } }; }
   await put('manifest.json', JSON.stringify({ w: 320, h: 240, fps: 30, res: [1, 1, 1], seats: { reading: { label: '읽기 의자', eye: P.eye, quad: [[x0, y1, zb], [x0, y1, za], [x0, y0, za], [x0, y0, zb]] } }, clips }));
 });
-await page.goto(url + '?mode=2d&fresh&mute'); await page.waitForFunction(() => window.NANRO?.mode === '2d');
-check('미리 만든 불을 읽음', await page.evaluate(() => window.NANRO.bakedReady));
-await page.waitForFunction(() => !document.getElementById('startActs').hidden); await page.click('#goWalk');
-await page.waitForFunction(() => window.NANRO.room.baked.on, null, { timeout: 15000 }).catch(() => {});
-await wait(1500); await shot('13-baked');
-check('동영상이 화구 속에 나옴', await page.evaluate(() => window.NANRO.room.baked.on));
+check('예전 방식 사진: 미리 만든 불을 읽음', await sit());
+check('예전 방식 사진: 동영상이 화구 속에 나옴', await page.evaluate(() => window.NANRO.room.baked.on));
 check('오류 없음', errors.length === 0, errors.slice(0, 3).join(' | '));
 console.log(`\n통과 ${ok.length} · 실패 ${fail.length}`); if (fail.length) console.log('실패:', fail.join(' / '));
 await browser.close();
