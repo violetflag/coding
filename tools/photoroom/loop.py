@@ -146,13 +146,12 @@ def calm(u,v,w,F,dt,VM):
     for i in prange(nx):
         for l in range(nz): v[i,ny,l]=max(v[i,ny,l],0.)
 Z0=lambda *s: np.zeros(s,np.float32); u,v,w=Z0(nx+1,ny,nz),Z0(nx,ny+1,nz),Z0(nx,ny,nz+1); p,F,A,S,rate,So,To=(Z0(nx,ny,nz) for _ in range(7)); r=np.random.default_rng(seed); dt=1/150; t=0.; ph=r.random(6)*6.28; NU=1.7e-4*dt/h**2; v[:]=.15; print('visc',NU)
-sub=150//q_.fps; W_,H_=q_.W,q_.H; J=json.load(open(WORK+'room.json')); Rc,oc,fov=cam(W_,H_,J); D=np.load(q_.depth).astype(np.float32) if q_.depth else np.full((H_,W_),1e9,np.float32)
-assert D.shape==(H_,W_),D.shape
+sub=150//q_.fps; W_,H_=q_.W,q_.H; J=json.load(open(WORK+'room.json')); Rc,oc,fov,sy=cam(W_,H_,J); D=quad(np.load(q_.depth) if q_.depth else None,W_,H_)
 # pixel window that holds the whole fire box
 cs=[]; t2=math.tan(math.radians(fov)/2)
 for x in (lo[0],hi[0]):
     for y in (lo[1],hi[1]):
-        for z in (lo[2],hi[2]): c=Rc.T@(np.array([x,y,z])-oc); cs.append(((c[0]/-c[2]/(t2*W_/H_)+1)/2*W_,(1-c[1]/-c[2]/t2)/2*H_))
+        for z in (lo[2],hi[2]): c=Rc.T@(np.array([x,y,z])-oc); cs.append(((c[0]/-c[2]/(t2*W_/H_)+1)/2*W_,(1-(c[1]/-c[2]-sy)/t2)/2*H_))
 cs=np.array(cs); x0,y0=np.floor(cs.min(0)).astype(int)//2*2; x1,y1=(np.ceil(cs.max(0)).astype(int)+1)//2*2; x0,y0=max(x0,0),max(y0,0); x1,y1=min(x1,W_),min(y1,H_); print('window',x0,y0,x1,y1)
 warm=int(q_.warm*150); N=int(q_.sec*q_.fps); lights=[]; fo=open(out+'.f16','wb'); t0=time.time(); acc=None
 import os
@@ -163,7 +162,7 @@ for s in range(warm+N*sub):
     if s>=warm:
         m=(s-warm)%sub
         if m in (0,1,2):       # shutter open for three of five steps
-            L=field(F,A,S,fade,So,To); im=0 if q_.fields else march(So,To,lo,h,Rc,oc,fov,W_,H_,D,h*.4,9.,x0,y0,x1,y1); acc=im if m==0 else acc+im; LL=L if m==0 else LL+L
+            L=field(F,A,S,fade,So,To); im=0 if q_.fields else march(So,To,lo,h,Rc,oc,fov,sy,W_,H_,D,h*.4,9.,x0,y0,x1,y1); acc=im if m==0 else acc+im; LL=L if m==0 else LL+L
             if q_.fields: ix=np.flatnonzero(So>.004).astype(np.uint32); np.savez_compressed(q_.fields+'/%04d_%d'%(len(lights),m),i=ix,s=(So.ravel()[ix]*255+.5).astype(np.uint8),t=(To.ravel()[ix]*255+.5).astype(np.uint8))
             if m==2: (None if q_.fields else fo.write((acc/3*1000).astype(np.float16).tobytes())); lights.append(LL/3*h**3)
     if s%60==0: print(s,round(time.time()-t0,1),'vmax',round(float(np.abs(v).max()),2),'light',lights[-1:] ,flush=True)

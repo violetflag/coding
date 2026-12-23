@@ -70,6 +70,11 @@ def tube(b,path,r,seg=10,rnd=(.5,.5,.5,1),uvs=.3,mi=0,closed=False):
     path=np.asarray(path,float); T=np.gradient(path,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; up=np.array([0,1.,0]); N=np.cross(T,up); bad=np.linalg.norm(N,axis=1)<.2; N[bad]=np.cross(T[bad],[1.,0,0]); N/=np.linalg.norm(N,axis=1,keepdims=True); M=np.cross(T,N); r=np.broadcast_to(np.asarray(r,float),(len(path),)); t=np.linspace(0,2*np.pi,seg+1)
     P=(path[:,None]+(np.cos(t)[None,:,None]*N[:,None]+np.sin(t)[None,:,None]*M[:,None])*r[:,None,None]).reshape(-1,3); l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]); U=np.stack([np.tile(t/(2*np.pi)*2*np.pi*r.max()/uvs,len(path)),np.repeat(l/uvs,seg+1)],1)
     n=seg+1; i=np.arange(len(path)*n).reshape(-1,n); f=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); b.add(P,f,U[f].reshape(-1,2),rnd,mi)
+def pipe(b,path,r,seg=10,rnd=(.5,.5,.5,1),uvs=.3,mi=0):
+    """like tube, for bent rods: the ring is carried along the path without a twist, and both ends are closed"""
+    path=np.asarray(path,float); T=np.gradient(path,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; r=np.broadcast_to(np.asarray(r,float),(len(path),)); n0=np.cross(T[0],np.eye(3)[np.abs(T[0]).argmin()]); n0/=np.linalg.norm(n0); Q=[]; t=np.linspace(0,2*np.pi,seg+1)
+    for i in range(len(path)): n0=n0-T[i]*(n0@T[i]); n0=n0/np.linalg.norm(n0); m0=np.cross(T[i],n0); Q.append(path[i]+r[i]*(np.cos(t)[:,None]*n0+np.sin(t)[:,None]*m0))
+    Q=[np.repeat(path[:1],seg+1,0)]+Q+[np.repeat(path[-1:],seg+1,0)]; l=np.concatenate([[0,0],np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]); l=np.r_[l,l[-1]]; P=np.concatenate(Q); U=np.stack([np.tile(t*r.max()/uvs,len(Q)),np.repeat(l/uvs,seg+1)],1); n=seg+1; i=np.arange(len(P)).reshape(-1,n); f=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); b.add(P,f,U[f].reshape(-1,2),rnd,mi)
 # ---------- materials
 class N:
     """tiny node helper"""
@@ -100,12 +105,12 @@ class N:
     def img(s,path,uv,srgb=True,interp='Cubic'): 
         im=bpy.data.images.load(path,check_existing=True); im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; x=s.n('ShaderNodeTexImage',{'interpolation':interp},Vector=uv); x.image=im; return x.outputs[0]
     def done(s,sh,disp=None): s.t.links.new(sh,s.out.inputs[0]); return s.m
-def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,var=.25,hue=.02,grime=.35,grime_scale=3.,dust=.25,edge=.35,bevel=.0025,metal=0,coat=0,sheen=0,bump=0,bumps=60,file=None,soot=None,dustcol=(.30,.26,.21),wear=None,grain=None,spec=None,coatpatch=False,uvscale=None,gam=1.,rings=0):
+def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,var=.25,hue=.02,grime=.35,grime_scale=3.,dust=.25,edge=.35,bevel=.0025,metal=0,coat=0,sheen=0,bump=0,bumps=60,file=None,soot=None,dustcol=(.30,.26,.21),wear=None,grain=None,spec=None,coatpatch=False,uvscale=None,gam=1.,rings=0,edgecoat=False,satv=.35):
     """photo texture + per-piece colour variation + grime in hollows + dust on top + worn edges + smudged gloss"""
     s=N(name); uv=s.n('ShaderNodeUVMap').outputs[0]; mp=s.n('ShaderNodeMapping',Vector=uv,Scale=uvscale or (scale,scale,scale)).outputs[0]; g=s.n('ShaderNodeNewGeometry'); pos=g.outputs['Position']; a=s.n('ShaderNodeAttribute',{'attribute_name':'rnd'}); sp=s.n('ShaderNodeSeparateColor',Color=a.outputs[0])
     d=key if key[0]=='/' else TEX+key+'/'; col=s.img(file or d+'color.jpg',mp)
     if gam!=1: col=s.n('ShaderNodeGamma',Color=col,Gamma=gam).outputs[0]
-    hsv=s.n('ShaderNodeHueSaturation',Color=col); s.set(hsv,'Hue',s.math('ADD',.5,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[0],.5),hue*2))); s.set(hsv,'Saturation',s.math('ADD',sat,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[2],.5),.35))); s.set(hsv,'Value',s.math('MULTIPLY',val,s.math('ADD',1-var,s.math('MULTIPLY',sp.outputs[1],2*var)))); c=s.mix(1.,hsv.outputs[0],tint,'MULTIPLY')
+    hsv=s.n('ShaderNodeHueSaturation',Color=col); s.set(hsv,'Hue',s.math('ADD',.5,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[0],.5),hue*2))); s.set(hsv,'Saturation',s.math('ADD',sat,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[2],.5),satv))); s.set(hsv,'Value',s.math('MULTIPLY',val,s.math('ADD',1-var,s.math('MULTIPLY',sp.outputs[1],2*var)))); c=s.mix(1.,hsv.outputs[0],tint,'MULTIPLY')
     if rings:   # growth rings round the pith (uv .5,.5; bark at .485), darker heart
         vd_=s.n('ShaderNodeVectorMath',{'operation':'DISTANCE'}); s.set(vd_,0,uv); s.set(vd_,1,(.5,.5,0.)); rr_=s.math('ADD',s.math('DIVIDE',vd_.outputs['Value'],.485),s.math('MULTIPLY',s.math('SUBTRACT',s.noise(pos,24.,3),.5),.09)); fr_=s.math('FRACT',s.math('MULTIPLY',rr_,rings)); late=s.math('MULTIPLY',s.ramp(fr_,.30,.90),s.ramp(fr_,1.,.93)); c=s.mix(s.math('MULTIPLY',late,.55),c,s.mix(1.,c,(.42,.33,.26),'MULTIPLY')); c=s.mix(s.ramp(rr_,.52,.36,0,.7),c,s.mix(1.,c,(.66,.50,.38),'MULTIPLY'))
     n1=s.noise(pos,grime_scale,6,.62); n2=s.noise(pos,grime_scale*7,5,.6,.4)
@@ -128,7 +133,10 @@ def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,v
     p=s.n('ShaderNodeBsdfPrincipled'); s.set(p,'Base Color',c); s.set(p,'Roughness',r); s.set(p,'Metallic',metal)
     if nm: s.set(p,'Normal',nm)
     if spec is not None: s.set(p,'Specular IOR Level',spec)
-    if coat: s.set(p,'Coat Weight',s.math('MULTIPLY',s.ramp(s.noise(pos,1.7,3),.42,.62),coat) if coatpatch else coat); s.set(p,'Coat Roughness',.28)
+    if coat:
+        cw=s.math('MULTIPLY',s.ramp(s.noise(pos,1.7,3),.42,.62),coat) if coatpatch else coat
+        if edgecoat: cw=s.math('MULTIPLY',cw,s.ramp(s.img(d+'roughness.jpg',mp,False),.86,.70))     # the varnish is gone from the edges of the boards
+        s.set(p,'Coat Weight',cw); s.set(p,'Coat Roughness',.28)
     if sheen: s.set(p,'Sheen Weight',sheen); s.set(p,'Sheen Roughness',.45)
     return s.done(p.outputs[0])
 def flat(name,col,rough=.6,metal=0,em=None,emI=0,sss=0,alpha=1,trans=0,bump=0,bumps=80,sheen=0):

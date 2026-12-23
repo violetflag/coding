@@ -100,8 +100,10 @@ check('불꽃 동영상을 읽음', await sit());
 check('불꽃이 화구 속에 나옴', await page.evaluate(() => { const f = window.NANRO.room.film; return f?.on && f.v.videoWidth > 0 && f.v.readyState >= 2 && !f.v.paused; }));
 await shot('13-flame');
 await page.evaluate(() => { window.NANRO.hearth.fuel = [0.9, 0.9, 0.9]; const v = window.NANRO.room.film.v; v.currentTime = v.duration - 1.2; }); await page.waitForFunction(() => { const v = window.NANRO.room.film.v; return !v.seeking && v.readyState >= 3; });
-const seam = await page.evaluate(async () => { const R = window.NANRO.room, v = R.film.v; let blank = 0, wraps = 0, still = 0, hold = 0, jump = 0, last = v.currentTime, lf = null, t0 = performance.now(), tl = t0;
-  while (performance.now() - t0 < 3000) { await new Promise(requestAnimationFrame); const now = performance.now(); if (v.readyState < 2) blank++; if (v.currentTime < last - 1) wraps++; if (v.currentTime === last) still = Math.max(still, now - tl); else { last = v.currentTime; tl = now; } if (lf !== R.f) { if (lf !== null) jump = Math.max(jump, Math.abs(R.f - lf) / 0.86); lf = R.f; } }
+const seam = await page.evaluate(async () => { const R = window.NANRO.room, v = R.film.v; let blank = 0, wraps = 0, still = 0, back = 0, last = v.currentTime, t0 = performance.now(), tl = t0; const fs = [];
+  while (performance.now() - t0 < 3000) { await new Promise(requestAnimationFrame); const now = performance.now(); if (v.readyState < 2) blank++; if (v.currentTime < last - 1) { wraps++; back = now; } if (v.currentTime === last) still = Math.max(still, now - tl); else { last = v.currentTime; tl = now; } if (fs.at(-1)?.[1] !== R.f) fs.push([now, R.f]); }
+  // 불꽃은 도중에도 빠르게 일렁이므로, 되감기는 앞뒤 0.12초만 본다
+  let jump = back ? 0 : 1; for (let i = 1; i < fs.length; i++) if (Math.abs(fs[i][0] - back) < 120) jump = Math.max(jump, Math.abs(fs[i][1] - fs[i - 1][1]) / 0.86);
   return { blank, wraps, still: Math.round(still), jump }; });
 check('불꽃이 끊기지 않고 되풀이됨', seam.wraps === 1 && seam.blank === 0 && seam.still < 250, `되감김 ${seam.wraps}번, 빈 장면 ${seam.blank}, 가장 오래 멈춘 시간 ${seam.still}ms`);
 check('되풀이되는 자리에서 방 밝기가 튀지 않음', seam.jump < 0.16, `한 번에 가장 크게 바뀐 폭 ${seam.jump.toFixed(3)}`);

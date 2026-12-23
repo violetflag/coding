@@ -42,7 +42,11 @@ const r = await page.evaluate(async () => {
   const all = new Uint8Array(off); { let p = 0; for (const c of chunks) { all.set(c, p); p += c.length; } }
   let s = ''; for (let i = 0; i < all.length; i += 32768) s += String.fromCharCode(...all.subarray(i, i + 32768));
   const lights = []; scene.traverse((o) => { if (o.isLight) lights.push({ type: o.type, color: o.color.toArray(), I: o.intensity, p: [o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]], d: o.distance }); });
-  return { bin: btoa(s), geos, mats, objs, skipped, lights, cam: { m: camera.matrixWorld.toArray(), fov: camera.fov, aspect: camera.aspect } };
+  // 2D 화면이 쓰는 자리(방 좌표): 화구 입구의 네 귀퉁이, 장작 받침 줄, 불과 불빛의 한가운데, 촛불. pack.py 가 사진 위 픽셀로 옮긴다
+  const { FIREPLACE: FP } = await import('/src/scene/layout.js'), za = FP.zc - FP.openW / 2, zb = FP.zc + FP.openW / 2, y0 = FP.hearthH, y1 = y0 + FP.openH, x0 = FP.faceX;
+  const candles = (ctx.candles || []).map((c) => { let f = null; c.traverse((o) => { if (!f && o.isMesh && o.material?.isMeshBasicMaterial) f = o; }); const p = (f || c).getWorldPosition(new c.position.constructor()); return { p: p.toArray(), lit: !!c.userData.state?.lit }; });
+  const marks = { chair: N.player.chair.id, hour: N.env.opts.hour, hole: [[x0, y1, za], [x0, y1, zb], [x0, y0, zb], [x0, y0, za]], bed: [[FP.fire.x, FP.fire.y + 0.04, FP.zc - 0.3], [FP.fire.x, FP.fire.y + 0.04, FP.zc + 0.3]], fire: [FP.fire.x, FP.fire.y + 0.25, FP.fire.z], glow: [FP.fire.x - 0.3, FP.fire.y + 0.35, FP.fire.z], candles };
+  return { marks, bin: btoa(s), geos, mats, objs, skipped, lights, cam: { m: camera.matrixWorld.toArray(), fov: camera.fov, aspect: camera.aspect } };
 });
 r.mats.forEach((m, i) => { if (m.png) { m.tex = `tex/m${i}.png`; writeFileSync(join(dirname(OUT), m.tex), Buffer.from(m.png.split(',')[1], 'base64')); delete m.png; } });
 writeFileSync(OUT + '.bin', Buffer.from(r.bin, 'base64')); delete r.bin; writeFileSync(OUT + '.json', JSON.stringify(r));

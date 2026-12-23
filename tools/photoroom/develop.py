@@ -16,6 +16,9 @@ def groups(base,q=.28):
         np.savez(c,**o)
     z=np.load(c); return {k:z[k]+q*np.clip(z['n_'+k]-z[k],-z[k],1.5*z[k]) for k in GROUPS}
 L=np.array([.2126,.7152,.0722],np.float32)
+def weigh(G,W,skysat=1.):
+    """light groups times their weights; night sky light can be greyed a little: at night the eye sees less colour in it"""
+    o={k:G[k]*W[k] for k in GROUPS}; y=(o['sky']@L)[...,None]; o['sky']=y+(o['sky']-y)*skysat; return o
 def blur(a,s):
     """gaussian by fft, reflected edges"""
     if s<.3: return a
@@ -42,7 +45,7 @@ if __name__=='__main__':
     base,out=sys.argv[1],sys.argv[2]; W=dict(fire=.7,lamp=1.,candle=.25,sky=1.,all=1.,flame=.04); kw={}
     for a in sys.argv[3:]:
         k,v=a.split('='); (W if k in W else kw)[k]=float(v)
-    G_=groups(base,kw.pop('q',.28)); v=sum(G_[g]*W[g] for g in GROUPS)
+    v=sum(weigh(groups(base,kw.pop('q',.28)),W,kw.pop('skysat',1.)).values())
     fl=f'{base}_flame.npy'
     if os.path.exists(fl):
         f=np.load(fl); k=f.shape[0]//v.shape[0]; h,w=v.shape[:2]; f=f[:h*k,:w*k].reshape(h,k,w,k,4).mean((1,3)); v=v*(1-f[...,3:]*.35)+f[...,:3]*float(np.load(f'{base}_flamescale.npy'))*W['flame']*W['fire']
