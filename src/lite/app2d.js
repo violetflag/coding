@@ -245,8 +245,8 @@ export async function main2d() {
   room.root.addEventListener('click', (e) => {
     if (player.state !== 'seated' || !entered || uiMode()) return;
     const s = room.scale, r = room.stage.getBoundingClientRect(), x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s, Hh = P.hole;
-    const xs = Hh.map((p) => p[0]), ys = Hh.map((p) => p[1]);
-    if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) hearth.startLog();
+    // 화구는 비스듬히 보여 네모반듯하지 않다: 네 귀퉁이(왼쪽 위부터 시계 방향)가 이루는 모양의 안쪽만
+    if (Hh.every((p, i) => { const q = Hh[(i + 1) % 4]; return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) > 0; })) hearth.startLog();
   });
 
   // ---- 키

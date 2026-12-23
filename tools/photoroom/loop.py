@@ -1,7 +1,7 @@
 """the same fire, run for many seconds and photographed every frame from the reading chair -> <out>.f16 (frames,h,w,4) + <out>.json"""
 import numpy as np, numba as nb, sys, time, math
 from numba import njit, prange
-import argparse; from paths import *; from march import march,cam; import json
+import argparse; from paths import *; from march import march,cam,quad; import json
 A_=argparse.ArgumentParser(); A_.add_argument('--h',type=float,default=.006); A_.add_argument('--warm',type=float,default=1.4); A_.add_argument('--sec',type=float,default=10); A_.add_argument('--fps',type=int,default=30); A_.add_argument('--out'); A_.add_argument('--seed',type=int,default=3); A_.add_argument('--pow',type=float,default=1.1); A_.add_argument('--W',type=int,default=2560); A_.add_argument('--H',type=int,default=1440); A_.add_argument('--depth',default=''); A_.add_argument('--fields',default=''); q_=A_.parse_args(); h=q_.h; seed=q_.seed; POW=q_.pow; out=q_.out
 lo=np.array([5.10,.262,1.17]); hi=np.array([5.58,1.262,2.03]); n=np.round((hi-lo)/h).astype(int); nx,ny,nz=map(int,n); print('grid',n,nx*ny*nz/1e6,'M')
 X=(lo[0]+(np.arange(nx)+.5)*h)[:,None,None]; Y=(lo[1]+(np.arange(ny)+.5)*h)[None,:,None]; Z=(lo[2]+(np.arange(nz)+.5)*h)[None,None,:]
@@ -21,6 +21,7 @@ def vn(p,s):
     return r
 P=np.stack(np.broadcast_arrays(X,Y,Z),-1); pat=np.clip((vn(P*np.array([13,13,11.]),3+seed)*.8+vn(P*30,4)*.2-.40)*4.5,0,1); env=np.exp(-((Z-1.54)/.25)**6)*np.exp(-((X-5.35)/.12)**2)
 src=(near*pat*env).astype(np.float32); bed=(Y<lo[1]+h*2)*np.exp(-((Z-1.6)/.20)**2-((X-5.35)/.07)**2)*np.clip((vn(P*14,8)-.5)*4,0,1); src=np.clip(src+.5*bed*(~solid),0,1).astype(np.float32); del P,pat
+back=np.clip((X-5.262)/.03,0,1); src=(src*back*back*(3-2*back)).astype(np.float32)      # nothing burns on the face of the front log: seen against dark bark those licks look like a double exposure. the slow terms in push() are chosen so that the second half of a 15 s film is not the first half again
 sol=solid.astype(np.uint8)
 @njit(fastmath=True,inline='always')
 def tri(a,x,y,z):
@@ -113,7 +114,7 @@ def push(u,v,w,F,A,S,rate,src,t,dt,ph,POW,xc,yc,zc,sway):
                 if l>0: w[i,j,l]+=g
                 s=src[i,j,l]
                 if s>0:
-                    p=1+.45*math.sin(t*8+ph[0]+zc[l]*16)*math.sin(t*3.1-xc[i]*20)+.2*math.sin(t*19+ph[1]-zc[l]*23)+.55*math.sin(t*1.1+ph[4]+zc[l]*17); r=min(max(s*p*POW*12*dt,0.),1.)
+                    p=1+.45*math.sin(t*8+ph[0]+zc[l]*16)*math.sin(t*3.1-xc[i]*20)+.2*math.sin(t*19+ph[1]-zc[l]*23)+.34*math.sin(t*.35+ph[4]+zc[l]*13)+.30*math.sin(t*1.75+ph[5]-zc[l]*17); r=min(max(s*p*POW*12*dt,0.),1.)
                 else: r=0.*s
                 rate[i,j,l]=r*.25; F[i,j,l]+=(1-F[i,j,l])*r; A[i,j,l]*=1-r; S[i,j,l]*=1-r
 @njit(parallel=True,fastmath=True)
@@ -156,7 +157,7 @@ cs=np.array(cs); x0,y0=np.floor(cs.min(0)).astype(int)//2*2; x1,y1=(np.ceil(cs.m
 warm=int(q_.warm*150); N=int(q_.sec*q_.fps); lights=[]; fo=open(out+'.f16','wb'); t0=time.time(); acc=None
 import os
 for s in range(warm+N*sub):
-    t+=dt; sway=.7*math.sin(t*2.1+ph[2])+.5*math.sin(t*5.3+ph[3])+.4*math.sin(t*.9+ph[5]); push(u,v,w,F,A,S,rate,src,t,dt,ph,POW,xc,yc,zc,sway)
+    t+=dt; sway=.7*math.sin(t*2.44+ph[2])+.5*math.sin(t*5.3+ph[3])+.35*math.sin(t*1.05+ph[5]); push(u,v,w,F,A,S,rate,src,t,dt,ph,POW,xc,yc,zc,sway)
     u,v,w=diffuse(u,NU),diffuse(v,NU),diffuse(w,NU); walls(u,v,w,sol); project(u,v,w,p,sol,rate,32); walls(u,v,w,sol); calm(u,v,w,F,dt,4.5)
     k=dt/h; nu=advect(u,(.5,0,0),u,v,w,k); nv=advect(v,(0,.5,0),u,v,w,k); nw=advect(w,(0,0,.5),u,v,w,k); F=advect(F,(0,0,0),u,v,w,k); A=advect(A,(0,0,0),u,v,w,k); S=advect(S,(0,0,0),u,v,w,k); u,v,w=nu,nv,nw; walls(u,v,w,sol); F=diffuse(F,NU*1.2); burn(F,A,S,sol,dt)
     if s>=warm:

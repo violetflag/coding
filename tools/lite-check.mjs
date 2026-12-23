@@ -34,7 +34,11 @@ await page.click('#goWalk'); await wait(1200); await shot('2-seated');
 check('앉아 있을 때 단추 줄이 보임', await page.evaluate(() => document.getElementById('liteBar').classList.contains('on')));
 // 장작: 하나가 거의 다 탄 상태로 만들고 화실을 눌러 넣는다
 await page.evaluate(() => { const h = window.NANRO.hearth; h.fuel = [0.05, 0.6, 0.6]; });
-const box = await page.evaluate(() => { const N = window.NANRO, r = N.room.stage.getBoundingClientRect(), s = N.room.scale, Hh = N.room.P.hole; return { x: r.left + (Hh[0][0] + Hh[1][0]) / 2 * s, y: r.top + (Hh[0][1] + Hh[3][1]) / 2 * s }; });
+const box = await page.evaluate(() => { const N = window.NANRO, r = N.room.stage.getBoundingClientRect(), s = N.room.scale, Hh = N.room.P.hole; return { x: r.left + (Hh[0][0] + Hh[1][0]) / 2 * s, y: r.top + (Hh[0][1] + Hh[3][1]) / 2 * s, ox: r.left + (Hh[3][0] + 12) * s, oy: r.top + (Hh[2][1] - 12) * s }; });
+// 비스듬한 화구의 네모 상자 안이지만 화구 밖인 곳(왼쪽 아래, 화덕 돌 위)은 눌러도 아무 일이 없다
+const fuelBefore = await page.evaluate(() => window.NANRO.hearth.fuel.slice());
+await page.mouse.click(box.ox, box.oy); await wait(300);
+check('화실 옆 돌을 누르면 그대로임', await page.evaluate((b) => window.NANRO.hearth.fuel.every((f, i) => f <= b[i] + 0.001), fuelBefore));
 await page.mouse.click(box.x, box.y); await wait(300);
 check('화실을 누르면 장작이 들어감', await page.evaluate(() => window.NANRO.hearth.fuel.some((f) => f > 0.99)));
 // 불이 약할 때(장작 하나)

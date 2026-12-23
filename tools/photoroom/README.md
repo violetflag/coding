@@ -2,14 +2,14 @@
 
 앱의 방을 Blender(Cycles)로 옮겨 빛을 실제처럼 계산한 사진과, 연소를 계산한 불꽃 동영상을 만듭니다. 결과는 `public/lite/room-reading-*`. 앱을 쓰는 데는 이 폴더가 필요 없고, 방의 모양을 바꿨을 때만 다시 돌립니다.
 
-준비: Python 3.13 에 `bpy==5.3.1 numpy scipy numba pillow OpenEXR`, 그리고 `ffmpeg`. 그래픽카드 없이 돕니다(4코어에서 방 한 시간 남짓, 불꽃 30분 안팎). 큰 중간 파일은 `work/`(저장소에 넣지 않음, 환경 변수 `PHOTOROOM` 으로 옮길 수 있음).
+준비: Python 3.13 에 `bpy==5.3.1 numpy scipy numba pillow OpenEXR`, 그리고 `ffmpeg` 와 책등 글씨에 쓰는 글꼴(DejaVu, FreeFont, Liberation). 그래픽카드 없이 돕니다(4코어에서 방 한 시간 남짓, 불꽃 30분 안팎). 큰 중간 파일은 `work/`(저장소에 넣지 않음, 환경 변수 `PHOTOROOM` 으로 옮길 수 있고, 그때는 아래 명령의 `work/` 도 그 폴더로 바꿔 씀).
 
 ```
 npm run dev -- --port 5330                                   # 다른 터미널
 node tools/photoroom/export.mjs                              # 앱의 방 → work/room.json, room.bin, tex/
 cd tools/photoroom && mkdir -p work/out/fire
-python loop.py --h .006 --warm 1.4 --sec 12 --seed 3 --pow .82 --fields work/out/fire --out work/out/loop    # 불 12초
-python field.py work/out/fire work/out/mean.npz 0 300 10     # 평균 불: 방을 비추는 등불 자리
+python loop.py --h .006 --warm 1.4 --sec 20 --seed 3 --pow .82 --fields work/out/fire --out work/out/loop    # 불 20초(1.2배로 빨리 틀어 15초 동영상이 된다)
+python field.py work/out/fire work/out/mean.npz 0 600 20     # 평균 불: 방을 비추는 등불 자리
 python build.py --w 960 --h 540 --spp 40 --flame work/out/mean.npz --depth 2 --out work/out/test             # 작은 시험
 python build.py --w 2560 --h 1440 --spp 120 --rug 400000 --flame work/out/mean.npz --depth 2 --out work/out/G
 python remarch.py work/out/fire work/out/loop.json work/out/G 2560 1440 work/out/movie                       # 앞에 놓인 것에 가려진 불꽃 동영상
@@ -30,7 +30,8 @@ node ../lite-check.mjs
 | `loop.py`, `march.py`, `field.py`, `remarch.py` | 불꽃: 공기 흐름과 연소를 3차원 격자로 계산하고 의자 자리에서 찍는다 |
 | `den.py` | bpy 에 들어 있는 잡음 제거기(Open Image Denoise)를 빛마다 따로 부른다 |
 | `develop.py` | 계산한 빛을 눈에 보이는 밝기와 색으로 바꾼다(노출, 눈의 적응, 번짐, 필름 곡선) |
+| `crop.py`, `look.py` | 시험용: 큰 그림의 한 조각만 또렷하게 보기, 불꽃 한 장면을 사진에 얹어 보기 |
 | `layers.py`, `pack.py` | 불 세기별 사진 석 장, 검은 바탕의 불꽃 동영상, 읽을 때 까는 흐린 사진, 설명 파일 |
-| `art/` | 앱의 액자 그림 셋을 유화와 옛 사진처럼 다시 그린 것 |
+| `art/` | 앱의 작은 액자 그림 둘을 옛 사진처럼 다시 그린 것(벽난로 위 큰 그림은 `paint.py`) |
 
 재질 사진은 앱과 같은 `public/textures`(ambientCG, CC0)를 씁니다.

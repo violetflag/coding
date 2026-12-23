@@ -1,7 +1,7 @@
 """light groups + flame movie -> what the 2D mode shows: three photographs of the room (low, normal, high fire), a soft one for reading, and the flame on black
 usage: layers.py out/F out/loop3 <outdir> key=.. adapt=.. (same options as develop.py)"""
 import sys,json,subprocess,os; from develop import *
-base,loop,od=sys.argv[1:4]; W=dict(fire=.7,lamp=1.,candle=.25,sky=1.,flame=.04); kw={}; levels=[.10,.62,1.18]; SECS=9
+base,loop,od=sys.argv[1:4]; W=dict(fire=.7,lamp=1.,candle=.25,sky=1.,flame=.04); kw={}; levels=[.10,.62,1.18]; SECS=15
 for a in sys.argv[4:]: k,v=a.split('='); (W if k in W else kw)[k]=float(v)
 MG=kw.pop('movie',.08); FH=kw.pop('fhue',.8); FR=kw.pop('front',.35)      # the flame film is exposed much shorter than the room and keeps its hue, so its shape and colour survive
 g=weigh(groups(base,kw.pop('q',.04)),W,kw.pop('skysat',1.)); rest=g['lamp']+g['candle']+g['sky']; h,w=rest.shape[:2]; os.makedirs(od,exist_ok=True)
@@ -19,7 +19,7 @@ _,st=develop(ref+glow,ret=True,**kw); out=[]
 for i,e in enumerate(levels):
     y,s=develop(g['fire']*e+rest+glow*e,state=st,ret=True,**kw); out.append((y,s)); up(y).save(f'{od}/room-reading-{i}.png'); print('level',e,'mean',y.mean().round(3))
 # flame movie: each frame by itself on black, with its own small halo, brought out like the room around it. the app adds it to the photograph (screen)
-one,s1=develop(ref+glow,state=st,ret=True,**{**kw,'grain':0.}); Y0,Y1,X0,X1=M['y'],M['y']+M['h'],M['x'],M['x']+M['w']; cut=lambda a: a[Y0:Y1,X0:X1];  k=s1['k0']*cut(s1['gain'])/s1['m']; vg=cut(s1['vg']); n=int(SECS*M['fps']); nx=M['n']-n; print('frames',n,'overlap',nx)
+one,s1=develop(ref+glow,state=st,ret=True,**{**kw,'grain':0.}); Y0,Y1,X0,X1=M['y'],M['y']+M['h'],M['x'],M['x']+M['w']; cut=lambda a: a[Y0:Y1,X0:X1];  k=s1['k0']*cut(s1['gain'])/s1['m']; vg=cut(s1['vg']); n=int(SECS*M['fps']); nx=min(M['n']-n,36); print('frames',n,'overlap',nx)
 front=np.load(loop+'_front.npy')[...,None]; yy,xx=np.mgrid[0:M['h'],0:M['w']]; edge=np.clip(np.minimum(np.minimum(xx,M['w']-1-xx),np.minimum(yy,M['h']-1-yy))/10,0,1)[...,None]
 ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f"{M['w']}x{M['h']}",'-r',str(M['fps']),'-i','-','-c:v','libvpx-vp9','-crf','24','-b:v','0','-row-mt','1','-cpu-used','2','-pix_fmt','yuv420p','-color_range','pc','-colorspace','bt709','-color_primaries','bt709','-color_trc','iec61966-2-1','-vf','scale=out_color_matrix=bt709:out_range=pc',f'{od}/fire-reading.webm'],stdin=subprocess.PIPE); lt=[]
 for i in range(n):

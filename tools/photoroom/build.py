@@ -4,7 +4,7 @@ S=WORK
 A=argparse.ArgumentParser(); A.add_argument('--w',type=int,default=960); A.add_argument('--h',type=int,default=540); A.add_argument('--spp',type=int,default=48); A.add_argument('--groups',default='all'); A.add_argument('--out',default=S+'out/t'); A.add_argument('--rug',type=int,default=500000); A.add_argument('--cam',default=''); A.add_argument('--crop',default=''); A.add_argument('--flame',default=''); A.add_argument('--depth',type=int,default=2); a=A.parse_args(sys.argv[1:]); T0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; R=np.random.default_rng(11)
 from boards import boards; (None if os.path.exists(S+'tex/boards/roughness.jpg') else boards(S+'tex/boards/'))
-import timber, paint; GEN=HERE+'work/tex/'; WALLT,FLOORT=timber.ready(GEN+'wall/','wall'),timber.ready(GEN+'floor/','floor'); paint.ready(GEN)
+import timber, paint; GEN=S+'tex/'; WALLT,FLOORT=timber.ready(GEN+'wall/','wall'),timber.ready(GEN+'floor/','floor'); paint.ready(GEN)
 def dice(st,u32,has=1):
     """put the shared dice at a fixed place, so that one part of the room can change without changing the next"""
     R.bit_generator.state={'bit_generator':'PCG64','state':{'state':st,'inc':7937318808080196428804369945471644491},'has_uint32':has,'uinteger':u32}
@@ -19,10 +19,10 @@ fireB=bl((5.05,.62,1.6))
 M=dict(
  floor=photo('floor',FLOORT,tint=(.84,1.01,1.22),gam=1.70,satv=.16,rough=(-.06,.98),coatpatch=True,edgecoat=True,var=.19,hue=.008,sat=.90,grime=.45,dust=.10,edge=.25,bevel=.0012,normal=1.2,coat=.20),
  plank=photo('plank',WALLT,tint=(1.,.95,.90),val=.98,satv=.20,rough=(.0,.96),var=.24,hue=.010,sat=.84,grime=.45,grime_scale=2.2,dust=.0,edge=.35,normal=1.35),
- panel=photo('panel',WALLT,tint=(1.,.90,.80),val=.70,satv=.18,rough=(-.04,.94),var=.22,hue=.010,sat=.84,grime=.55,dust=.0,edge=.45,normal=1.35),
+ panel=photo('panel',WALLT,tint=(1.,.90,.80),val=.70,satv=.12,rough=(-.04,.94),var=.15,hue=.006,sat=.84,grime=.55,dust=.0,edge=.45,normal=1.35),
  ceiling=photo('ceil',WALLT,tint=(1.,.92,.84),val=.60,satv=.18,rough=(.06,1.),var=.24,sat=.82,grime=.5,dust=0,edge=.2,normal=1.2),
  walnut=photo('walnut','woodDark',gam=1.8,tint=(8.3,7.7,6.1),rough=(.30,.80),var=.15,hue=.01,grime=.5,dust=.3,edge=.8,bevel=.004,normal=1.8,bump=.3),
- shelf=photo('shelf',WALLT,tint=(1.,.92,.82),val=.42,gam=1.15,rough=(-.10,.86),var=.10,hue=.006,sat=.82,grime=.5,dust=.35,edge=.55,bevel=.003,normal=1.2,wear=(.24,.15,.09)),
+ shelf=photo('shelf',WALLT,tint=(1.,.80,.60),val=.44,gam=1.15,rough=(-.10,.86),var=.10,hue=.006,sat=1.05,grime=.5,dust=.16,dustcol=(.26,.19,.12),edge=.45,bevel=.003,normal=1.2,wear=(.24,.15,.09)),
  rail=photo('rail',WALLT,tint=(1.,.88,.75),val=.50,gam=1.1,rough=(-.12,.80),var=.10,hue=.006,sat=.88,grime=.5,dust=.25,edge=.6,bevel=.003,normal=1.2),
  wood=photo('wood','wood',tint=(.50,.42,.36),rough=(.24,.66),var=.20,sat=.66,grime=.4,dust=.35,edge=.6,bevel=.004,bump=.15),
  beam=photo('beam','wood',tint=(.52,.42,.34),rough=(.35,.8),var=.1,sat=.8,val=.9,grime=.6,dust=.4,edge=.75,bevel=.008,bump=.35,bumps=40),
@@ -36,6 +36,8 @@ M=dict(
  split=photo('split','wood',tint=(1.20,1.30,1.04),val=1.7,rough=(.6,1.),var=.22,hue=.012,sat=.62,grime=.45,grime_scale=9,dust=.1,edge=0,normal=1.3),
  bark=photo('bark','bark',tint=(.70,.58,.49),rough=(.75,1),var=.35,sat=.55,grime=.5,dust=.15,edge=0,normal=2.0,bump=.5,bumps=90),
  endGrain=photo('end','endGrain',rings=9.,tint=(.70,.64,.54),rough=(.75,1),var=.30,sat=.55,grime=.55,grime_scale=20,dust=0,edge=0,normal=1.2),
+ endsaw=photo('endsaw','endGrain',rings=34.,cracks=((.75,1.05),(3.35,.50),(5.0,.30)),tint=(.62,.45,.29),val=.62,rough=(.7,1),var=.08,sat=.75,grime=.6,grime_scale=7,dust=.10,edge=0,normal=1.2),
+ brk=photo('brk',WALLT,tint=(1.,.82,.62),val=.50,gam=1.2,rough=(-.05,.88),var=.05,sat=.86,grime=.55,dust=.20,edge=.5,bevel=.006,normal=1.7),
  ceramic=flat('ceramic',(.62,.56,.47),.22), wax=flat('wax',(.86,.78,.62),.42,sss=.6,bump=.1,bumps=60), tea=flat('tea',(.03,.012,.004),.05),
  paint=None)
 M['wall']=M['plank']; M['paper']=flat('paper',(.72,.66,.52),.9); M['roof']=M['woodDark']
@@ -68,7 +70,7 @@ def firebrick(name,base,red):
     s=N(name); pos=s.n('ShaderNodeNewGeometry').outputs['Position']; sp=s.n('ShaderNodeSeparateColor',Color=s.n('ShaderNodeAttribute',{'attribute_name':'rnd'}).outputs[0]); x,y,z=s.n('ShaderNodeSeparateXYZ',Vector=pos).outputs; n1=s.noise(pos,7.,6,.66,.4); n2=s.noise(pos,45.,6,.7); n3=s.noise(pos,260.,3,.65)
     c=s.mix(sp.outputs[0],base,red); c=s.mix(1.,c,s.mix(n2,(.55,.52,.50),(1.35,1.3,1.25)),'MULTIPLY'); b_=s.ramp(sp.outputs[1],0,1,.65,1.25); c=s.mix(1.,c,s.n('ShaderNodeCombineColor',Red=b_,Green=b_,Blue=b_).outputs[0],'MULTIPLY')
     sq=lambda v,o,w: s.math('POWER',s.math('DIVIDE',s.math('ADD',v,-o),w),2.); d=s.math('SQRT',s.math('ADD',s.math('ADD',sq(y,-1.60,.27),sq(z,.47,.20)),sq(x,5.60,.23))); clean=s.ramp(s.math('ADD',d,s.math('MULTIPLY',s.math('SUBTRACT',n1,.5),1.5)),1.20,.30); clean=s.math('MULTIPLY',clean,s.math('ADD',.62,s.math('MULTIPLY',sp.outputs[2],.38)))
-    low=s.math('MULTIPLY',s.ramp(s.math('ADD',z,s.math('MULTIPLY',s.math('SUBTRACT',n1,.5),.30)),.46,.27),.05); k=s.math('SUBTRACT',s.math('SUBTRACT',.997,s.math('MULTIPLY',clean,.30)),low); c=s.mix(k,c,s.mix(s.ramp(n2,.35,.7),(.0009,.0008,.0008),(.0040,.0034,.0030)))
+    low=s.math('MULTIPLY',s.ramp(s.math('ADD',z,s.math('MULTIPLY',s.math('SUBTRACT',n1,.5),.30)),.46,.27),.05); k=s.math('SUBTRACT',s.math('SUBTRACT',.997,s.math('MULTIPLY',clean,.15)),low); c=s.mix(k,c,s.mix(s.ramp(n2,.35,.7),(.0009,.0008,.0008),(.0040,.0034,.0030)))
     p=s.n('ShaderNodeBsdfPrincipled',Roughness=1.,Specular_IOR_Level=0.); s.set(p,'Base Color',c); s.set(p,'Normal',s.n('ShaderNodeBump',Strength=.8,Distance=.005,Height=s.math('ADD',n2,s.math('MULTIPLY',n3,.4))).outputs[0]); return s.done(p.outputs[0])
 soot=(bl((5.1,1.16,1.6)),.62,.80); M['stone']=stone_mat('stone',soot); M['archstone']=M['jamb']=stone_mat('archstone',open_=True); M['flag']=stone_mat('flag',(bl((5.02,.25,1.6)),.62,.55),dust=.10,scale=.8,val=.80); M['mortar']=mortar_mat(soot); M['brick']=firebrick('brick',(.27,.185,.118),(.20,.105,.062)); M['brickjoint']=firebrick('brickjoint',(.22,.19,.15),(.20,.17,.13))
 # ---------------- take over from the app what stays, replace the rest
@@ -86,6 +88,7 @@ def keep(o):
     if J['geos'][o['geo']]['type']=='SphereGeometry' and J['mats'][o['mats'][0]]['name']=='MeshBasicMaterial': return None      # flame blobs, bulb
     if o['mats'][0]==5: return None
     if ks[0]=='woodDark' and e1[0]-e0[0]>3 and e0[1]>.1 and e1[1]<.67 and e1[2]<.03: return None   # wainscot sheet
+    if ks[0]=='wood' and e0[1]<.12 and .5<e1[1]<.67 and e1[2]<.04: return None      # battens on the wainscot
     if 'wood' in str(ks[0]) and e0[0]>4.45 and e1[1]<.12 and e0[2]>.4 and e1[2]<2.8: return None
     return ks
 cache={}
@@ -160,6 +163,7 @@ def cutboard(kind,axis_u,axis_v,width):
         return np.stack([off+fu*q[:,axis_u]/timber.LEN,np.broadcast_to(1-(row+.5+fv*t)/rows,len(q))],1)
     return f
 def cup(ax,v,half,c): return lambda p: p+np.eye(3)[ax]*(c*((p[:,v]/half)**2-.4))[:,None]      # boards dry hollow
+RS_=np.random.default_rng(61)
 def nail(p,ax,sg,along,seed,wp,wf,cp=None,r=.0034,stain=.6):
     """hammered nail head flush with a board that is bent like slab(...,warp=wp,warpf=wf,seed=seed), and the rust that ran from it along the grain"""
     p=np.array(p,float); o3=[i for i in (0,1,2) if i not in (ax,along)][0]; E=np.eye(3)
@@ -167,7 +171,7 @@ def nail(p,ax,sg,along,seed,wp,wf,cp=None,r=.0034,stain=.6):
     t=np.linspace(0,2*np.pi,11)[:-1]; tl=RB.normal(0,.10,2); V=[p-E[ax]*sg*.0012+r*1.0*(np.cos(t)[:,None]*E[along]+np.sin(t)[:,None]*E[o3])]
     for rr,h in ((1.,.0003),(.82,.0009),(.35,.0011)): c_,s_=np.cos(t)*r*rr,np.sin(t)*r*rr*RB.uniform(.9,1.1); V.append(p+c_[:,None]*E[along]+s_[:,None]*E[o3]+E[ax]*sg*(h+c_*tl[0]+s_*tl[1])[:,None])
     V=np.concatenate(V); V=on(V); i=np.arange(40).reshape(4,10); f=np.stack([i[:-1],np.roll(i[:-1],-1,1),np.roll(i[1:],-1,1),i[1:]],-1).reshape(-1,4); f=np.concatenate([f,[[30,31,32,39],[32,33,38,39],[33,34,37,38],[34,35,36,37]]]); IRON.append((V,f))
-    if stain: a_,b_=RB.uniform(.016,.045),RB.uniform(.007,.012); sh=RB.uniform(-.3,.3)*a_; q=p+np.array([[-a_+sh,-b_],[a_+sh,-b_],[a_+sh,b_],[-a_+sh,b_]])@np.stack([E[along],E[o3]])+E[ax]*sg*.0003; STAIN.append((on(q),float(np.clip(RB.normal(stain,.28),.08,1))))
+    if stain: a_,b_=RB.uniform(.016,.045)*.50,RB.uniform(.007,.012)*.80; k_=RS_.random(); sh=RB.uniform(-.3,.3)*a_; q=p+np.array([[-a_+sh,-b_],[a_+sh,-b_],[a_+sh,b_],[-a_+sh,b_]])@np.stack([E[along],E[o3]])+E[ax]*sg*.0003; STAIN.append((on(q),float(np.clip(RB.normal(stain*.62,.20),.05,.8))*(k_>.42)))
 b=B(); W,H,D=5.6,2.7,4.8; bw=.12; x=0.; k=0
 while x<W-1e-3:      # floor boards run toward the window
     w=min(bw,W-x); z=-RB.random()*1.8
@@ -323,16 +327,23 @@ def beam_uv(row,off,ua,sz,span=.94,turn=None):
         if w==ua: o_=[i for i in (0,1,2) if i!=w]; t_=min(o_,key=lambda i: sz[i]); l_=max(o_,key=lambda i: sz[i]); return np.stack([off*.6+.2+q[:,l_]/4.,1-(row%24+.5+q[:,t_]/.125*.9)/24],1)
         va=[i for i in (0,1,2) if i not in (w,ua)][0]; rw=(row+3*w+(5 if sg>0 else 0))%24; sc=sz[ua]/4.; return np.stack([off*(1-sc)+sc*(q[:,ua]/sz[ua]+.5),1-(rw+.5+q[:,va]/sz[va]*min(1.,sz[va]/.125)*span)/24],1)
     return f
+def sawn(end,ua,rest,pith):
+    """the two sawn ends show their rings, 5 mm apart round a pith that is not quite in the middle"""
+    return lambda q,w,sg: np.stack([.5+(q[:,ua]-pith[0])/.36,.5+(q[:,1]-pith[1])/.36],1) if w==end else rest(q,w,sg)
+def corbel_uv(row):
+    """a short piece of a board, grain running into the wall"""
+    def f(q,w,sg): va,wd=(1,.20) if w==2 else (2,.14); return np.stack([.21+.13*row+q[:,0]/timber.LEN,1-(row+.5+.985*np.clip(q[:,va]/wd,-.5,.5))/timber.KIND['wall'][0]],1)
+    return f
 def hew(p):
     """axe cuts in steps along the beam and a few long drying cracks"""
     p=p.copy(); c=p[:,2]/.14+1.2*vnoise(np.stack([p[:,2]*2.3,0*p[:,0],0*p[:,0]],1),5)+.5*p[:,1]/.115+40; i=np.floor(c); f=c-i; h=lambda k,s_: (np.sin(k*12.9898+s_*78.233)*43758.5453)%1; fr=np.clip((-p[:,0]-.10)/.05,0,1); un=np.clip((-p[:,1]-.03)/.025,0,1)
     d=.003*h(i,1)+(h(i,2)-.5)*.008*(f-.5)+(h(i,3)-.5)*.05*p[:,1]
     for z0,y0,L,dp in ((-.55,.016,.95,.012),(.30,-.014,1.2,.014),(.85,.022,.45,.009),(-.95,-.02,.35,.008)): e=np.clip(1-((p[:,2]-z0)/(L/2))**2,0,1); d=d+dp*e*np.exp(-((p[:,1]-y0-.006*np.sin(p[:,2]*7+z0*5))/.0025)**2)
     p[:,0]+=fr*d; p[:,1]+=un*(.003*h(i,4)+(h(i,5)-.5)*.008*(f-.5)); return p
-b=B(); sz=(.31,.115,2.28); slab(b,(4.985,1.40,1.6),sz,r=.007,n=(24,46,260),disp=.0022,freq=14,grain=(3,3,.25),octv=6,warp=.007,warpf=1.8,taper=hew,uvmode=beam_uv(4,.13,2,sz),seed=9,rnd=(.5,.5,.5,1))
+b=B(); sz=(.31,.115,2.28); slab(b,(4.985,1.40,1.6),sz,r=.007,n=(24,46,260),disp=.0022,freq=14,grain=(3,3,.25),octv=6,warp=.007,warpf=1.8,taper=hew,uvmode=sawn(2,0,beam_uv(4,.13,2,sz),(.03,-.02)),mi=lambda w,sg: 1 if w==2 else 0,seed=9,rnd=(.5,.5,.5,1))
 for zc,rw in ((.75,7),(2.45,12)):
-    sz=(.215,.20,.115); q_=lambda p: np.stack([p[:,0],np.where((p[:,1]<0)&(p[:,0]<.02),p[:,1]+np.clip((.02-p[:,0])/.13,0,1)**1.7*.105*(-p[:,1]/.10),p[:,1]),p[:,2]],1); slab(b,(5.01,1.245,zc),sz,r=.007,n=(30,26,14),disp=.0028,freq=9,grain=(.4,3,3),octv=5,warp=.004,warpf=3,uvmode=beam_uv(rw,.61,0,sz),taper=q_,seed=int(zc*100),rnd=rc())
-b.obj('mantel',M['hewn'],smooth=60)
+    sz=(.215,.20,.115); q_=lambda p: np.stack([p[:,0],np.where((p[:,1]<0)&(p[:,0]<.02),p[:,1]+np.clip((.02-p[:,0])/.13,0,1)**1.7*.105*(-p[:,1]/.10),p[:,1]),p[:,2]],1); slab(b,(5.01,1.245,zc),sz,r=.007,n=(30,26,14),disp=.0028,freq=9,grain=(.4,3,3),octv=5,warp=.004,warpf=3,uvmode=sawn(0,2,corbel_uv(rw+4),(.02,.045)),mi=lambda w,sg: 1 if w==0 else 2,taper=q_,seed=int(zc*100),rnd=rc())
+b.obj('mantel',[M['hewn'],M['endsaw'],M['brk']],smooth=60)
 # ---------------- rug: real pile
 from PIL import Image
 im=np.asarray(Image.open(S+J['mats'][26]['tex']).convert('RGB')).astype(np.float32)/255; im=np.where(im<=.04045,im/12.92,((im+.055)/1.055)**2.4); print('rug tex',im.shape)
@@ -387,7 +398,7 @@ P=np.array([cx,0,cz])+(X*sc_)[...,None]*ea+(b2_*sc_)[...,None]*eb+Yh[...,None]*n
 du=np.gradient(P,axis=0); dv=np.gradient(P,axis=1); nn=np.cross(dv,du); nn/=np.linalg.norm(nn,axis=-1,keepdims=True)+1e-9; nn*=np.sign((nn*np.array([0,1.,0])).sum(-1,keepdims=True).mean())
 wl,co_=.0092,.0070; ww=Bc/wl+.12*n2; fr_=ww-np.floor(ww); rib=np.abs(np.sin(np.pi*ww))**.65; cs_=A_/co_+1.15*np.abs(fr_-.5); st_=.5+.5*np.sin(2*np.pi*cs_); hem=np.clip((np.maximum(np.abs(Bc)/.215,(A_-.0)/.418)-.955)/.01,0,1); knit=(.0032*rib*(.50+.50*st_))*(1-hem)+hem*(.0016*np.abs(np.sin(np.pi*A_/co_)))*1.; P=P+nn*knit[...,None]
 i=np.arange(A_.size).reshape(sh); f=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4); uv=np.stack([A_.ravel(),Bc.ravel()],1); b=B(); b.add(P.reshape(-1,3),f,uv[f].reshape(-1,2),rc())
-s=N('knit'); uv_=s.n('ShaderNodeSeparateXYZ',Vector=s.n('ShaderNodeUVMap').outputs[0]); pos=s.n('ShaderNodeNewGeometry').outputs['Position']; n1_=s.noise(pos,320.,4,.7); n2_=s.noise(pos,34.,4,.6); band=s.math('MULTIPLY',s.ramp(uv_.outputs[0],.334,.336),s.ramp(uv_.outputs[0],.366,.364)); band2=s.math('MULTIPLY',s.ramp(uv_.outputs[0],.309,.311),s.ramp(uv_.outputs[0],.322,.320)); c=s.mix(s.ramp(n2_,.35,.7),(.150,.125,.098),(.215,.182,.142)); c=s.mix(s.math('MAXIMUM',band,band2),c,(.105,.026,.020)); c=s.mix(s.ramp(n1_,.45,.75,0,.55),c,s.mix(1.,c,(.45,.42,.40),'MULTIPLY')); 
+s=N('knit'); uv_=s.n('ShaderNodeSeparateXYZ',Vector=s.n('ShaderNodeUVMap').outputs[0]); pos=s.n('ShaderNodeNewGeometry').outputs['Position']; n1_=s.noise(pos,320.,4,.7); n2_=s.noise(pos,34.,4,.6); band=s.math('MULTIPLY',s.ramp(uv_.outputs[0],.334,.336),s.ramp(uv_.outputs[0],.366,.364)); band2=s.math('MULTIPLY',s.ramp(uv_.outputs[0],.309,.311),s.ramp(uv_.outputs[0],.322,.320)); c=s.mix(s.ramp(n2_,.35,.7),(.185,.138,.088),(.260,.198,.130)); c=s.mix(s.math('MAXIMUM',band,band2),c,(.105,.026,.020)); c=s.mix(s.ramp(n1_,.45,.75,0,.55),c,s.mix(1.,c,(.45,.42,.40),'MULTIPLY')); 
 p=s.n('ShaderNodeBsdfPrincipled'); s.set(p,'Base Color',c); s.set(p,'Roughness',.95); s.set(p,'Sheen Weight',.45); s.set(p,'Sheen Roughness',.5); s.set(p,'Normal',s.n('ShaderNodeBump',Strength=.5,Distance=.0012,Height=n1_).outputs[0]); knitM=s.done(p.outputs[0]); b.obj('basketwool',knitM,smooth=180,weld=False)
 hp=[]      # tassels along the hanging hem
 for jj in range(6,sh[1]-6,7):

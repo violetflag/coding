@@ -59,7 +59,7 @@ def slab(b,c,size,r=.004,n=(4,4,4),disp=0,freq=3,seed=0,uvs=1.,uvo=(0,0),uva=0,r
             else: U,V=q[:,u],q[:,v]
             if uvmode: UV=uvmode(q,w,sg)
             else: UV=np.stack([U/uvs+uvo[0],V/uvs+uvo[1]+k*.13],1)
-            b.add(p,f,UV[f].reshape(-1,2),rnd,mi)
+            b.add(p,f,UV[f].reshape(-1,2),rnd,mi(w,sg) if callable(mi) else mi)
 def lathe(b,pts,c,seg=48,rnd=(.5,.5,.5,1),uvs=.5,mi=0,wob=0,seed=0):
     pts=np.asarray(pts,float); t=np.linspace(0,2*np.pi,seg+1); P=[];U=[]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))])
     for i,(r,y) in enumerate(pts): P.append(np.stack([np.cos(t)*r,np.full_like(t,y),np.sin(t)*r],1)); U.append(np.stack([t/(2*np.pi)*2*np.pi*pts[:,0].max()/uvs,np.full_like(t,l[i]/uvs)],1))
@@ -105,7 +105,7 @@ class N:
     def img(s,path,uv,srgb=True,interp='Cubic'): 
         im=bpy.data.images.load(path,check_existing=True); im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; x=s.n('ShaderNodeTexImage',{'interpolation':interp},Vector=uv); x.image=im; return x.outputs[0]
     def done(s,sh,disp=None): s.t.links.new(sh,s.out.inputs[0]); return s.m
-def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,var=.25,hue=.02,grime=.35,grime_scale=3.,dust=.25,edge=.35,bevel=.0025,metal=0,coat=0,sheen=0,bump=0,bumps=60,file=None,soot=None,dustcol=(.30,.26,.21),wear=None,grain=None,spec=None,coatpatch=False,uvscale=None,gam=1.,rings=0,edgecoat=False,satv=.35):
+def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,var=.25,hue=.02,grime=.35,grime_scale=3.,dust=.25,edge=.35,bevel=.0025,metal=0,coat=0,sheen=0,bump=0,bumps=60,file=None,soot=None,dustcol=(.30,.26,.21),wear=None,grain=None,spec=None,coatpatch=False,uvscale=None,gam=1.,rings=0,cracks=(),edgecoat=False,satv=.35):
     """photo texture + per-piece colour variation + grime in hollows + dust on top + worn edges + smudged gloss"""
     s=N(name); uv=s.n('ShaderNodeUVMap').outputs[0]; mp=s.n('ShaderNodeMapping',Vector=uv,Scale=uvscale or (scale,scale,scale)).outputs[0]; g=s.n('ShaderNodeNewGeometry'); pos=g.outputs['Position']; a=s.n('ShaderNodeAttribute',{'attribute_name':'rnd'}); sp=s.n('ShaderNodeSeparateColor',Color=a.outputs[0])
     d=key if key[0]=='/' else TEX+key+'/'; col=s.img(file or d+'color.jpg',mp)
@@ -113,6 +113,9 @@ def photo(name,key,tint=(1,1,1),scale=1.,rough=(0.,1.),normal=1.,sat=1.,val=1.,v
     hsv=s.n('ShaderNodeHueSaturation',Color=col); s.set(hsv,'Hue',s.math('ADD',.5,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[0],.5),hue*2))); s.set(hsv,'Saturation',s.math('ADD',sat,s.math('MULTIPLY',s.math('SUBTRACT',sp.outputs[2],.5),satv))); s.set(hsv,'Value',s.math('MULTIPLY',val,s.math('ADD',1-var,s.math('MULTIPLY',sp.outputs[1],2*var)))); c=s.mix(1.,hsv.outputs[0],tint,'MULTIPLY')
     if rings:   # growth rings round the pith (uv .5,.5; bark at .485), darker heart
         vd_=s.n('ShaderNodeVectorMath',{'operation':'DISTANCE'}); s.set(vd_,0,uv); s.set(vd_,1,(.5,.5,0.)); rr_=s.math('ADD',s.math('DIVIDE',vd_.outputs['Value'],.485),s.math('MULTIPLY',s.math('SUBTRACT',s.noise(pos,24.,3),.5),.09)); fr_=s.math('FRACT',s.math('MULTIPLY',rr_,rings)); late=s.math('MULTIPLY',s.ramp(fr_,.30,.90),s.ramp(fr_,1.,.93)); c=s.mix(s.math('MULTIPLY',late,.55),c,s.mix(1.,c,(.42,.33,.26),'MULTIPLY')); c=s.mix(s.ramp(rr_,.52,.36,0,.7),c,s.mix(1.,c,(.66,.50,.38),'MULTIPLY'))
+    if cracks:  # a sawn end dries and splits from the pith outwards: (angle, how far) pairs
+        su=s.n('ShaderNodeSeparateXYZ',Vector=uv).outputs; an_=s.math('ADD',s.math('ARCTAN2',s.math('SUBTRACT',su[1],.5),s.math('SUBTRACT',su[0],.5)),s.math('MULTIPLY',s.math('SUBTRACT',s.noise(pos,38.,4,.7),.5),.75))
+        for a0,l0 in cracks: q_=s.math('SUBTRACT',an_,a0); d_=s.math('MULTIPLY',s.math('ABSOLUTE',s.math('SINE',q_)),rr_); k_=s.math('MULTIPLY',s.math('MULTIPLY',s.ramp(d_,.016,.004),s.ramp(s.math('COSINE',q_),.0,.1)),s.math('MULTIPLY',s.ramp(rr_,.03,.12),s.ramp(rr_,l0,l0*.75))); c=s.mix(s.math('MULTIPLY',k_,.92),c,(.010,.007,.005))
     n1=s.noise(pos,grime_scale,6,.62); n2=s.noise(pos,grime_scale*7,5,.6,.4)
     gm=s.math('MULTIPLY',s.ramp(n1,.42,.72),grime); c=s.mix(gm,c,s.mix(1.,c,(.32,.27,.22),'MULTIPLY'))
     r=s.img(d+'roughness.jpg',mp,False) if os.path.exists(d+'roughness.jpg') else .6; r=s.math('ADD',rough[0],s.math('MULTIPLY',r,rough[1]-rough[0]))

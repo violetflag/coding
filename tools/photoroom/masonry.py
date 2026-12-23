@@ -101,7 +101,7 @@ def chimney(b,bs,bm):
         side.append((y0,y1,ls))
     field(pack(ZL,ZR,1.47,2.71,up,q,wr=(.18,.48),hr=(.12,.24),amin=.05),-.014,-.005,bulge=.006)
     for r_ in pack(XF,5.60,YH,2.71,[(XF,y0,XF+round(ls/.02)*.02,y1) for y0,y1,ls in side],q,wr=(.13,.30),hr=(.10,.22),amin=.03): w1=q.uniform(-.008,.001); put(b,SIDE,r_,-.07,w1,bulge=q.uniform(.002,.007),amp=q.uniform(.004,.0075)); S.append((*r_,w1))
-    bed(bm,FRONT,ZL,ZR-.012,.24,2.70,F+[(.985,1.13,2.215,1.33,.036)],holes=[(JL-.02,.2,JR+.02,1.135)],seed=5,warp=settle,rise=.0065); bed(bm,SIDE,XF+.012,5.60,.24,2.70,S,seed=8,warp=settle)
+    bed(bm,FRONT,ZL,ZR-.012,.24,2.70,F+[(.985,1.13,2.215,1.33,.036)],holes=[(JL-.02,.2,JR+.02,1.135)],seed=5,warp=settle,rise=.0065); bed(bm,SIDE,XF+.012,5.60,.24,2.70,S,seed=8,warp=settle); slab(bm,(XF+.0275,1.47,ZR-.0275),(.033,2.46,.033),r=.006,n=(5,420,5),disp=.003,freq=60,octv=4)      # the two beds of mortar meet at the corner
 def arch(b):
     """flat arch: upright stones whose joints lean away from the middle, resting on an iron bar"""
     q=np.random.default_rng(6); n=11; w=q.uniform(.86,1.16,n); e=np.concatenate([[0],np.cumsum(w)])/w.sum()*2-1; y0,y1=1.137,1.327
@@ -113,7 +113,7 @@ def hearth(bf,br,bm):
     co=(ZS-.27,-.01,ZS+.004,T); rock(br,RF,rect(*co),-.31,.004,4999,deep=1.,ends=(1,0,1,1),skip=((0,-1),),bulge=.005,amp=.008,cuts=7,chip=.012,gap=.012,rnd=(.30,.35,.8,1)); F.append((*co,.004)); S.append((XR,0,XR+.31,T,.004))
     for fr,rs,lst in ((RF,pack(.47,ZS-.27+.002,-.01,T+.003,[],q,wr=(.22,.46),hr=(.10,.30),hmin=.08,asp=(1.,3.)),F),(RS,pack(XR+.31,5.608,-.01,T+.003,[],q,wr=(.22,.40),hr=(.10,.30),hmin=.08,asp=(1.,2.6)),S)):
         for r_ in rs: n+=1; r_=(r_[0],r_[1],r_[2],min(r_[3],T)); w1=q.uniform(-.008,.008); rock(br,fr,np.array(rect(*r_))+q.normal(0,.0025,(4,2)),-.07,w1,n,bulge=q.uniform(.004,.013),amp=q.uniform(.006,.012),cuts=int(q.integers(5,9)),chip=.012,gap=.014); lst.append((*r_,w1))
-    bed(bm,RF,.47,ZS-.012,-.01,.20,F,recess=.014,seed=21); bed(bm,RS,XR+.012,5.60,-.01,.20,S,recess=.014,seed=22)
+    bed(bm,RF,.47,ZS-.012,-.01,.20,F,recess=.014,seed=21); bed(bm,RS,XR+.012,5.60,-.01,.20,S,recess=.014,seed=22); slab(bm,(XR+.029,.095,ZS-.029),(.033,.21,.033),r=.006,n=(5,40,5),disp=.003,freq=60,octv=4)
     x0,zs=4.541,2.756; lay=lambda P: np.stack([.014*vnoise(P*3.1,61)*sm(P[:,0],x0+.05,x0+.2)*sm(-P[:,0],-5.08,-4.98),0*P[:,0],.016*vnoise(P*3.1,62)*sm(-P[:,2],-zs+.03,-zs+.16)],1); pl=[]
     cr_=(2.212,x0-.005,zs,4.92)      # one big slab on the corner
     for r_ in [cr_]+pack(.452,zs,x0-.005,5.60,[(.40,5.08,2.592,5.62),cr_],q,wr=(.34,.62),hr=(.18,.36),wmin=.22,hmin=.16,asp=(.8,2.6)):

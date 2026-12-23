@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || new URL('./work/room', import.meta.url).pathname, chair = process.argv[3] || 'reading';
+const OUT = process.argv[2] || (process.env.PHOTOROOM ? join(process.env.PHOTOROOM, 'room') : new URL('./work/room', import.meta.url).pathname), chair = process.argv[3] || 'reading';
 mkdirSync(join(dirname(OUT), 'tex'), { recursive: true });
 const b = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 640, height: 360 } });
