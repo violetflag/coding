@@ -17,18 +17,8 @@ export function bookColor(c, out = new THREE.Color()) { parseColor(c, out).getHS
 export const hashStr = (s) => { let h = 2166136261; for (const ch of s || '') h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
 // 쪽수 어림: PDF는 쪽수, 글은 글자 수(한글 책 쪽당 약 700자, 영문 약 1800자)와 그림 수. 책을 넣을 때 meta.pages로 저장한다.
-export function pagesOf(book) {
-  if (book.format === 'pdf') return book.numPages || 0;
-  let han = 0, n = 0;
-  out: for (const ch of book.chapters || []) for (const bl of ch.blocks || []) {
-    for (const c of bl.text || '') if (c > ' ') { n++; if ((c >= '가' && c <= '힣') || (c >= '一' && c <= '鿿') || (c >= '぀' && c <= 'ヿ')) han++; }
-    if (n > 20000) break out;
-  }
-  const imgs = Object.keys(book.images || {}).length;
-  return Math.max(1, Math.round((book.length || 0) / (n && han / n > 0.3 ? 700 : 1800) + imgs * 0.5));
-}
-// 쪽수를 모르는 예전 책: 파일 크기로 어림한다
-export const estimatePages = (b) => (b.pages > 0 ? b.pages : (b.size || 4e5) / (b.format === 'pdf' ? 60000 : b.format === 'txt' ? 2000 : 2600));
+import { pagesOf, estimatePages } from '../reader/pages.js';
+export { pagesOf, estimatePages };
 
 // 책 치수: 두께는 쪽당 0.05mm + 표지 2mm 두 장(8~70mm), 키는 제목에서 정해지는 19~26cm, 폭은 키의 약 0.68배
 export function bookDims(b) {

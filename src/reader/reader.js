@@ -1,11 +1,10 @@
 // 리더: 서재(책 추가·삭제), 책 열기와 조판, 쪽 넘김, 북마크·밑줄·메모, 검색, 이동과 뒤로 가기,
-// 진행률과 남은 시간, 낭독(TTS), 독서 통계, 내보내기. 화면(HTML)은 ui.js, 3D 모형은 book3d.js가 맡는다.
+// 진행률과 남은 시간, 낭독(TTS), 독서 통계, 내보내기. 화면(HTML)은 ui.js, 책 모양은 book3d.js(3D) 또는 lite/book2d.js(2D)가 맡는다.
 import * as store from './store.js';
 import { parseEpub, parseTxt } from './epub.js';
 import { paginate, charAt, textRange, DEFAULT_TYPE, TYPE_LIMITS, PAGE } from './typeset.js';
 import { drawPage, drawCover, colorFor, PENS } from './page.js';
-import { Book3D } from './book3d.js';
-import { pagesOf } from '../scene/books.js';
+import { pagesOf } from './pages.js';
 
 const KEY = 'nanro.reader';
 const DEFAULTS = { type: { ...DEFAULT_TYPE }, paper: 'cream', grain: 0.6, single: false, contrast: false, cpm: 650, ttsRate: 1, ttsVoice: '', flip: 0.55, zoom: 1,
@@ -14,11 +13,12 @@ const DEFAULTS = { type: { ...DEFAULT_TYPE }, paper: 'cream', grain: 0.6, single
 
 export const POSE_DEFAULTS = { vPitch: DEFAULTS.vPitch, vYaw: 0, vFov: DEFAULTS.vFov, bH: 0, bDist: DEFAULTS.bDist, bSide: 0, bTilt: DEFAULTS.bTilt, bOpen: DEFAULTS.bOpen, bFollow: true, bYaw: 0 };
 export class Reader {
-  constructor({ toast, onChange, onTts, onPageTurn }) {
+  // view: 쪽 그림을 보여 주는 책(3D 모드는 book3d.js 의 Book3D, 2D 모드는 lite/book2d.js 의 Book2D). 이름은 예전대로 book3d 로 둔다.
+  constructor({ toast, onChange, onTts, onPageTurn, view }) {
     this.toast = toast || (() => {}); this.onChange = onChange || (() => {}); this.onTts = onTts || (() => {}); this.onPageTurn = onPageTurn || (() => {});
     this.set = structuredClone(DEFAULTS);
     try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(this.set, s, { type: { ...DEFAULT_TYPE, ...(s.type || {}) } }); } catch { /* 기본값 */ }
-    this.book3d = new Book3D(); this.library = []; this.cur = null; this.busy = false; this.history = [];
+    this.book3d = view; this.library = []; this.cur = null; this.busy = false; this.history = [];
     this.selection = null; this.hits = []; this.tts = null; this.readAcc = 0; this.pageAcc = 0; this.spreadAt = performance.now();
     this.ready = this.refreshLibrary();
   }
